@@ -247,6 +247,39 @@ describe('TeacherStudentsPage', () => {
     expect(screen.getByText(/Yêu cầu gửi lại lời mời đã được tiếp nhận/)).toBeInTheDocument()
   })
 
+  it('shows a resend failure as an action error while keeping the table visible', async () => {
+    mockedList.mockResolvedValue(
+      apiResponse([
+        makeStudent({
+          invitationDelivery: {
+            status: 'FAILED',
+            requestedAt: null,
+            completedAt: null,
+            failureCode: 'SMTP_ERROR',
+            canResend: true,
+          },
+        }),
+      ]),
+    )
+    mockedResend.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { message: 'Lời mời vừa được gửi gần đây. Vui lòng thử lại sau.' } },
+    })
+
+    renderPage()
+    await screen.findByText('Học viên A')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi lại lời mời Học viên A' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByText('Không thể gửi lại lời mời')).toBeInTheDocument()
+    expect(within(alert).getByText('Lời mời vừa được gửi gần đây. Vui lòng thử lại sau.')).toBeInTheDocument()
+    expect(screen.queryByText('Không thể tải danh sách học viên')).not.toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByText('Học viên A')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi lại lời mời Học viên A' })).toBeEnabled()
+  })
+
   it('corrects an email through the dialog and refreshes the row', async () => {
     mockedList.mockResolvedValue(apiResponse([makeStudent()]))
     mockedCorrectEmail.mockResolvedValue({ data: makeStudent({ email: 'corrected@example.com' }) } as never)

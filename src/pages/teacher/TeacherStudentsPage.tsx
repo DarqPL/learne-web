@@ -130,6 +130,7 @@ const formatCreatedAt = (value: string) => {
 export function TeacherStudentsPage() {
   const [students, setStudents] = useState<TeacherStudentSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
@@ -167,6 +168,7 @@ export function TeacherStudentsPage() {
       setPage(response.data.page + 1)
       setTotalPages(Math.max(1, response.data.totalPages))
       setError(null)
+      setActionError(null)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Không thể tải danh sách học viên.'))
     }
@@ -234,6 +236,7 @@ export function TeacherStudentsPage() {
         await createTeacherStudent({ fullName: createName.trim(), email: createEmail.trim() })
         setCreateOpen(false)
         resetCreateForm()
+        setActionError(null)
         setInfo('Đã tạo tài khoản học viên và xếp hàng gửi lời mời. Vui lòng kiểm tra email trước khi học viên đổi mật khẩu tạm.')
         await loadStudents(1, query)
       } catch (err) {
@@ -269,6 +272,7 @@ export function TeacherStudentsPage() {
       try {
         await correctTeacherStudentEmail(emailTarget.id, { email: newEmail.trim() })
         setEmailTarget(null)
+        setActionError(null)
         setInfo('Đã cập nhật email học viên và xếp hàng gửi lại lời mời.')
         await loadStudents(page, query)
       } catch (err) {
@@ -300,6 +304,7 @@ export function TeacherStudentsPage() {
         } else {
           await lockTeacherStudent(lockTarget.id)
         }
+        setActionError(null)
         setInfo(lockTarget.locked ? 'Đã mở khóa tài khoản học viên.' : 'Đã khóa tài khoản học viên.')
         await loadStudents(page, query)
         setLockTarget(null)
@@ -314,7 +319,7 @@ export function TeacherStudentsPage() {
   const handleResend = (student: TeacherStudentSummary) => {
     if (resendingId !== null) return
     setResendingId(student.id)
-    setError(null)
+    setActionError(null)
     setInfo(null)
     void (async () => {
       try {
@@ -322,7 +327,10 @@ export function TeacherStudentsPage() {
         setInfo('Yêu cầu gửi lại lời mời đã được tiếp nhận.')
         await loadStudents(page, query)
       } catch (err) {
-        setError(getApiErrorMessage(err, 'Không thể gửi lại lời mời.'))
+        setActionError({
+          title: 'Không thể gửi lại lời mời',
+          message: getApiErrorMessage(err, 'Không thể gửi lại lời mời. Vui lòng thử lại.'),
+        })
       } finally {
         setResendingId(null)
       }
@@ -370,6 +378,14 @@ export function TeacherStudentsPage() {
         <Alert variant="success">
           <AlertTitle>Thành công</AlertTitle>
           <AlertDescription className="text-success-foreground">{info}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {actionError ? (
+        <Alert variant="destructive">
+          <XCircle aria-hidden="true" data-icon="inline-start" />
+          <AlertTitle>{actionError.title}</AlertTitle>
+          <AlertDescription className="text-destructive">{actionError.message}</AlertDescription>
         </Alert>
       ) : null}
 
