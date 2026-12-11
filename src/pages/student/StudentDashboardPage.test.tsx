@@ -29,5 +29,6 @@ describe('StudentDashboardPage semantic styling', () => {
     const action = await screen.findByRole('link', { name: 'Xem AI đề xuất' })
     expect(action).toHaveAttribute('href', '/student/course-recommendations')
     expect(screen.getByText('AI đề xuất').closest('section')).toHaveClass('border-border', 'bg-card')
+    expect(await screen.findByText(/72 câu hỏi/)).toBeInTheDocument()
   })
 })
