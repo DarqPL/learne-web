@@ -538,7 +538,7 @@ export function StudentDashboardPage() {
                     Bắt đầu bằng bài kiểm tra đầu vào
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Hoàn thành 20 câu hỏi để AI hiểu trình độ hiện tại, điểm
+                    Hoàn thành 72 câu hỏi để AI hiểu trình độ hiện tại, điểm
                     mạnh và điểm cần cải thiện trước khi đề xuất khóa học.
                   </p>
                   {placementStatus?.reason ? (

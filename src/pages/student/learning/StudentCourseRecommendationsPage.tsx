@@ -1,11 +1,10 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarClock, Info,
-ListChecks, Loader2, Sparkles, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarClock, Info, ListChecks, Loader2, Sparkles, XCircle } from 'lucide-react'
 import { getApiErrorMessage } from '../../../lib/api/client'
 import { generateCourseRecommendations, getCurrentCourseRecommendations } from '../../../lib/api/studentLearningApi'
-import type { CourseRecommendationPath } from '../../../lib/api/types'
+import type { CourseRecommendationPath, RecommendationGuidance } from '../../../lib/api/types'
 import { Alert, AlertDescription, AlertTitle } from '../../../components/shadcn/ui/alert'
 import { Badge } from '../../../components/shadcn/ui/badge'
 import {
@@ -21,18 +20,107 @@ import { Card, CardContent, CardFooter, CardHeader } from '../../../components/s
 import { studentCourseTypeLabels } from './studentLearningLabels'
 import { formatStudentLearningDate } from './studentLearningUtils'
 
+type RecommendationErrorKind = 'service' | 'generic' | null
+
 function formatScore(value: number) {
   if (!Number.isFinite(value)) return 0
   const percent = value <= 1 ? value * 100 : value
   return Math.min(100, Math.max(0, Math.round(percent)))
 }
 
+function getHttpStatus(error: unknown) {
+  if (axios.isAxiosError(error)) return error.response?.status ?? null
+  const response = (error as { response?: { status?: number } } | null)?.response
+  return typeof response?.status === 'number' ? response.status : null
+}
+
 function isCurrentRecommendationsMissingError(error: unknown) {
-  return axios.isAxiosError(error) && error.response?.status === 404
+  return getHttpStatus(error) === 404
+}
+
+function isServiceUnavailableError(error: unknown) {
+  return getHttpStatus(error) === 503
 }
 
 function getCourseTypeLabel(type: string) {
   return type in studentCourseTypeLabels ? studentCourseTypeLabels[type as keyof typeof studentCourseTypeLabels] : type
+}
+
+function getEvidenceSourceLabel(source: string | null | undefined) {
+  if (!source) return null
+  if (source === 'PLACEMENT') return 'Bài kiểm tra đầu vào'
+  if (source === 'LEARNING_HISTORY') return 'Lịch sử học tập'
+  return source
+}
+
+function GuidanceSection({ guidance, evidenceSource }: { guidance: RecommendationGuidance; evidenceSource: string | null }) {
+  const evidenceSourceLabel = getEvidenceSourceLabel(guidance.evidenceSource ?? evidenceSource)
+
+  return (
+    <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+          <Sparkles aria-hidden="true" className="size-4" />
+        </span>
+        <h2 className="text-base font-semibold text-gray-950">Gợi ý dựa trên bằng chứng</h2>
+        {evidenceSourceLabel ? (
+          <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700">
+            Nguồn: {evidenceSourceLabel}
+          </Badge>
+        ) : null}
+      </div>
+
+      {guidance.strengths.length > 0 ? (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-950">Điểm mạnh đã thể hiện</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-600">
+            {guidance.strengths.map((strength) => (
+              <li key={strength}>{strength}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {guidance.improvementAreas.length > 0 ? (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-950">Nội dung cần cải thiện</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-600">
+            {guidance.improvementAreas.map((area) => (
+              <li key={area}>{area}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {guidance.uncertaintyNotes.length > 0 ? (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-950">Lưu ý về độ chắc chắn</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-600">
+            {guidance.uncertaintyNotes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {guidance.practiceSuggestion ? (
+        <p className="text-sm leading-6 text-gray-600">{guidance.practiceSuggestion}</p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        {guidance.writingStatus === 'NOT_ASSESSED' ? (
+          <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-700">
+            Viết: Chưa đánh giá
+          </Badge>
+        ) : null}
+        {guidance.noMatchingCourse ? (
+          <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+            Chưa có khóa học phù hợp trong danh mục
+          </Badge>
+        ) : null}
+      </div>
+    </section>
+  )
 }
 
 export function StudentCourseRecommendationsPage() {
@@ -41,6 +129,7 @@ export function StudentCourseRecommendationsPage() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorKind, setErrorKind] = useState<RecommendationErrorKind>(null)
   const [info, setInfo] = useState<string | null>(null)
 
   useEffect(() => {
@@ -56,6 +145,7 @@ export function StudentCourseRecommendationsPage() {
     void (async () => {
       setLoading(true)
       setError(null)
+      setErrorKind(null)
       setInfo(null)
       try {
         const response = await getCurrentCourseRecommendations()
@@ -66,7 +156,11 @@ export function StudentCourseRecommendationsPage() {
         setPath(null)
         if (isCurrentRecommendationsMissingError(err)) {
           setInfo('Bạn chưa có danh sách khóa học AI đề xuất. Hãy tạo đề xuất sau khi hoàn thành hoặc bỏ qua bài kiểm tra đầu vào.')
+        } else if (isServiceUnavailableError(err)) {
+          setErrorKind('service')
+          setError(getApiErrorMessage(err, 'Dịch vụ đề xuất đang tạm thời gián đoạn.'))
         } else {
+          setErrorKind('generic')
           setError(getApiErrorMessage(err, 'Không thể tải khóa học AI đề xuất.'))
         }
       } finally {
@@ -84,20 +178,31 @@ export function StudentCourseRecommendationsPage() {
 
     setGenerating(true)
     setError(null)
+    setErrorKind(null)
     setInfo(null)
     try {
       const response = await generateCourseRecommendations({ maxItems: 8 })
       if (!mountedRef.current) return
       setPath(response.data)
-      setInfo('Danh sách khóa học AI đề xuất đã được cập nhật.')
+      if (response.data.status !== 'NO_MATCH') {
+        setInfo('Danh sách khóa học AI đề xuất đã được cập nhật.')
+      }
     } catch (err) {
-      if (mountedRef.current) setError(getApiErrorMessage(err, 'Không thể tạo khóa học AI đề xuất. Hãy thử lại sau.'))
+      if (!mountedRef.current) return
+      if (isServiceUnavailableError(err)) {
+        setErrorKind('service')
+        setError(getApiErrorMessage(err, 'Dịch vụ đề xuất đang tạm thời gián đoạn.'))
+      } else {
+        setErrorKind('generic')
+        setError(getApiErrorMessage(err, 'Không thể tạo khóa học AI đề xuất. Hãy thử lại sau.'))
+      }
     } finally {
       if (mountedRef.current) setGenerating(false)
     }
   }
 
   const sortedItems = path ? [...path.items].sort((left, right) => left.sequenceOrder - right.sequenceOrder) : []
+  const isNoMatch = path?.status === 'NO_MATCH'
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -124,15 +229,21 @@ export function StudentCourseRecommendationsPage() {
             </p>
             {path ? (
               <div className="mt-3 flex flex-wrap gap-2">
-                <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700">
-                  <CalendarClock aria-hidden="true" />
-                  <span>Ngày tạo {formatStudentLearningDate(path.generatedAt)}</span>
-                </Badge>
+                {path.generatedAt ? (
+                  <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700">
+                    <CalendarClock aria-hidden="true" />
+                    <span>Ngày tạo {formatStudentLearningDate(path.generatedAt)}</span>
+                  </Badge>
+                ) : null}
 
-                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
-                  <ListChecks aria-hidden="true" />
-                  <span>{sortedItems.length} khóa học đề xuất</span>
-                </Badge>
+                {isNoMatch ? (
+                  <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">Không có kết quả phù hợp</Badge>
+                ) : (
+                  <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                    <ListChecks aria-hidden="true" />
+                    <span>{sortedItems.length} khóa học đề xuất</span>
+                  </Badge>
+                )}
               </div>
             ) : null}
           </div>
@@ -142,11 +253,20 @@ export function StudentCourseRecommendationsPage() {
         </div>
       </section>
 
-      {error ? (
+      {error && errorKind === 'generic' ? (
         <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-800">
           <XCircle aria-hidden="true" data-icon="inline-start" />
           <AlertTitle>Đã xảy ra lỗi</AlertTitle>
           <AlertDescription className="text-red-700">{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      {error && errorKind === 'service' ? (
+        <Alert variant="destructive">
+          <AlertTriangle aria-hidden="true" data-icon="inline-start" />
+          <AlertTitle>Dịch vụ đề xuất tạm thời gián đoạn</AlertTitle>
+          <AlertDescription>
+            Hệ thống AI đang tạm thời không phản hồi. Đây không phải là kết quả không có khóa học phù hợp; vui lòng thử lại sau.
+          </AlertDescription>
         </Alert>
       ) : null}
       {info ? (
@@ -169,6 +289,23 @@ export function StudentCourseRecommendationsPage() {
             </div>
           </CardContent>
         </Card>
+      ) : errorKind === 'service' ? (
+        <Card className="border-red-200 bg-white shadow-sm">
+          <CardContent className="flex flex-col items-start gap-3 p-6">
+            <h2 className="text-lg font-semibold text-gray-950">Chưa thể tải đề xuất</h2>
+            <p className="max-w-xl text-sm leading-6 text-gray-600">
+              Đề xuất khóa học cần dịch vụ AI và hiện dịch vụ này đang gián đoạn. Đây không phải là kết quả không có khóa học phù hợp.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button loading={generating} disabled={generating} onClick={() => void handleGenerate()}>
+                Thử lại
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to="/student/courses">Khám phá khóa học</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       ) : path === null ? (
         <Card className="border-dashed border-gray-200 bg-white text-center shadow-sm">
           <CardContent className="flex flex-col items-center gap-0 p-8">
@@ -186,28 +323,30 @@ export function StudentCourseRecommendationsPage() {
             </div>
           </CardContent>
         </Card>
+      ) : isNoMatch ? (
+        <div className="flex min-w-0 flex-col gap-6">
+          {path.guidance ? <GuidanceSection guidance={path.guidance} evidenceSource={path.evidenceSource} /> : null}
+          <Card className="border-dashed border-gray-200 bg-white shadow-sm">
+            <CardContent className="p-6">
+              <h2 className="text-lg font-semibold text-gray-950">Chưa có khóa học phù hợp</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
+                {path.guidance?.noMatchingCourseNotice ||
+                  'Hiện chưa có khóa học nào trong danh mục phù hợp với hồ sơ của bạn. Bạn có thể tiếp tục luyện tập theo gợi ý bên trên và thử lại sau.'}
+              </p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                <Button variant="outline" asChild>
+                  <Link to="/student/courses">Khám phá khóa học</Link>
+                </Button>
+                <Button loading={generating} disabled={generating} onClick={() => void handleGenerate()}>
+                  Tạo lại đề xuất
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 p-4">
-            <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-violet-600 text-white">
-                <Sparkles aria-hidden="true" className="size-4" />
-              </span>
-              <h2 className="text-base font-semibold text-gray-950">Nên tập trung luyện tập</h2>
-            </div>
-            {path.weaknesses.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {path.weaknesses.map((weakness) => (
-                  <Badge key={weakness} variant="outline" className="border-violet-200 bg-white/80 text-violet-700">
-                    {weakness}
-                  </Badge>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm leading-6 text-gray-600">AI chưa ghi nhận điểm yếu cụ thể. Bạn vẫn có thể tham khảo các khóa học phù hợp bên dưới.</p>
-            )}
-            <p className="text-xs leading-5 text-gray-500">Dựa trên {path.source || 'kết quả học tập gần đây'}.</p>
-          </div>
+          {path.guidance ? <GuidanceSection guidance={path.guidance} evidenceSource={path.evidenceSource} /> : null}
 
           <section className="flex min-w-0 flex-col gap-4">
             <div>

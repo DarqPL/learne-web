@@ -803,8 +803,14 @@ export interface StudentQuizOption {
   orderIndex: number
 }
 
+export type PlacementSkill = 'VOCABULARY' | 'GRAMMAR' | 'READING' | 'LISTENING'
+export type PlacementCefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+export type PlacementConfidence = 'HIGH' | 'LOW' | 'INSUFFICIENT_EVIDENCE'
+export type PlacementWritingStatus = 'NOT_ASSESSED'
+
 export interface PlacementAttempt {
   id: number
+  formatVersion: number
   status: string
   startedAt: string
   expiresAt: string
@@ -819,7 +825,10 @@ export interface PlacementQuestion {
   questionText: string
   knowledgePoint: string | null
   skill: string
+  cefrLevel: string | null
   sequenceOrder: number
+  listeningAudioUrl: string | null
+  listeningAudioPublicId: string | null
   options: StudentQuizOption[]
 }
 
@@ -834,13 +843,65 @@ export interface SubmitPlacementAnswer {
   selectedOptionIds?: number[]
 }
 
-export interface CourseRecommendationPath {
-  id: number
+export interface PlacementSkillStat {
+  skill: string
+  correctCount: number
+  totalCount: number
+  scorePercent: number
+  weakKnowledgePoints: string[]
+}
+
+export interface PlacementCellResult {
+  skill: string
+  cefrLevel: string
+  correctCount: number
+  totalCount: number
+  answeredCount: number
+  passed: boolean
+}
+
+export interface PlacementSkillProfile {
+  skill: string
+  indicativeBand: string
+  confidence: PlacementConfidence
+  correctCount: number
+  totalCount: number
+  cells: PlacementCellResult[]
+  weakKnowledgePoints: string[]
+}
+
+export interface SubmitPlacementResponse {
+  attemptId: number
+  formatVersion: number
   status: string
-  generatedAt: string
+  scorePercent: number
+  skillStats: PlacementSkillStat[]
+  totalCorrect: number
+  totalItems: number
+  writingStatus: PlacementWritingStatus | string
+  skillProfiles: PlacementSkillProfile[]
+}
+
+export interface RecommendationGuidance {
+  evidenceSource: string | null
+  strengths: string[]
+  improvementAreas: string[]
+  uncertaintyNotes: string[]
+  practiceSuggestion: string
+  writingStatus: string
+  noMatchingCourse: boolean
+  noMatchingCourseNotice: string | null
+}
+
+export interface CourseRecommendationPath {
+  id: number | null
+  status: string
+  generatedAt: string | null
   source: string
   weaknesses: string[]
   items: CourseRecommendationItem[]
+  evidenceSource: string | null
+  guidance: RecommendationGuidance | null
 }
 
 export interface CourseRecommendationItem {
