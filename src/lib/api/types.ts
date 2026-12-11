@@ -298,6 +298,29 @@ export interface TeacherInvitationDelivery {
   canResend: boolean
 }
 
+export type InvitationDelivery = TeacherInvitationDelivery
+
+export interface TeacherStudentSummary {
+  id: number
+  fullName: string
+  email: string
+  active: boolean
+  locked: boolean
+  lockSource: 'ADMIN' | 'TEACHER' | null
+  mustChangePassword: boolean
+  createdAt: string
+  invitationDelivery: InvitationDelivery | null
+}
+
+export interface CreateTeacherStudentRequest {
+  fullName: string
+  email: string
+}
+
+export interface UpdateTeacherStudentEmailRequest {
+  email: string
+}
+
 export interface AdminTeacher {
   userId: number
   fullName: string
