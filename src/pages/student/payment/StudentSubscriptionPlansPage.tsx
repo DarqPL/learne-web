@@ -114,6 +114,8 @@ export function StudentSubscriptionPlansPage() {
     }
   }
 
+  const visiblePlans = plans.filter((plan) => plan.code !== 'PRO_PLUS' || subscription?.proPlusEligible === true)
+
   return (
     <div className="space-y-6">
       <section className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50 to-violet-50 p-6 shadow-sm sm:p-8">
@@ -182,7 +184,7 @@ export function StudentSubscriptionPlansPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        {plans.map((plan) => {
+        {visiblePlans.map((plan) => {
           const Icon = plan.icon
           const loading = checkoutPlanCode === plan.code
           const isActive = subscription?.planCode === plan.code

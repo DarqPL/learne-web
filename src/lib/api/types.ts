@@ -91,6 +91,7 @@ export interface SubscriptionSummaryResponse {
   aiUsedToday: number
   startsAt: string | null
   endsAt: string | null
+  proPlusEligible: boolean
 }
 
 export type GrammarCheckStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED'
