@@ -208,7 +208,7 @@ describe('TeacherStudentsPage', () => {
     expect(mockedUnlock).not.toHaveBeenCalled()
   })
 
-  it('resends an invitation and shows the pending disabled state', async () => {
+  it('confirms a resend before calling the API and shows the pending disabled state', async () => {
     mockedList.mockResolvedValue(
       apiResponse([
         makeStudent({
@@ -232,19 +232,67 @@ describe('TeacherStudentsPage', () => {
     renderPage()
     await screen.findByText('Học viên A')
 
-    const resendButton = screen.getByRole('button', { name: 'Gửi lại lời mời Học viên A' })
-    fireEvent.click(resendButton)
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi lại lời mời Học viên A' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByRole('heading', { name: 'Gửi lại lời mời cho Học viên A' })).toBeInTheDocument()
+    expect(within(dialog).getByText(/Mật khẩu tạm trước đó sẽ ngừng hoạt động/)).toBeInTheDocument()
+    expect(mockedResend).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi lại lời mời' }))
 
     await waitFor(() => expect(mockedResend).toHaveBeenCalledWith(1))
-    expect(resendButton).toBeDisabled()
-    expect(resendButton).toHaveTextContent('Đang gửi...')
+    expect(within(dialog).getByRole('button', { name: 'Gửi lại lời mời' })).toBeDisabled()
 
     resolveResend({
       data: { status: 'QUEUED', requestedAt: null, completedAt: null, failureCode: null, canResend: false },
     } as Awaited<ReturnType<typeof resendTeacherStudentInvitation>>)
 
     await waitFor(() => expect(mockedList.mock.calls.length).toBeGreaterThanOrEqual(2))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(screen.getByText(/Yêu cầu gửi lại lời mời đã được tiếp nhận/)).toBeInTheDocument()
+  })
+
+  it('renders disabled resend controls with reasons for pending, cooldown, and ineligible rows', async () => {
+    mockedList.mockResolvedValue(
+      apiResponse([
+        makeStudent({
+          id: 1,
+          fullName: 'Đang gửi lời mời',
+          invitationDelivery: { status: 'QUEUED', requestedAt: null, completedAt: null, failureCode: null, canResend: false },
+        }),
+        makeStudent({
+          id: 2,
+          fullName: 'Vừa gửi lời mời',
+          invitationDelivery: { status: 'SENT', requestedAt: null, completedAt: null, failureCode: null, canResend: false },
+        }),
+        makeStudent({
+          id: 3,
+          fullName: 'Đã ngừng hoạt động',
+          active: false,
+          mustChangePassword: false,
+          invitationDelivery: { status: 'NOT_REQUESTED', requestedAt: null, completedAt: null, failureCode: null, canResend: false },
+        }),
+      ]),
+    )
+
+    renderPage()
+    await screen.findByText('Đang gửi lời mời')
+
+    const pendingButton = screen.getByRole('button', { name: 'Gửi lại lời mời Đang gửi lời mời' })
+    const cooldownButton = screen.getByRole('button', { name: 'Gửi lại lời mời Vừa gửi lời mời' })
+    const ineligibleButton = screen.getByRole('button', { name: 'Gửi lại lời mời Đã ngừng hoạt động' })
+
+    expect(pendingButton).toBeDisabled()
+    expect(pendingButton).toHaveAttribute('title', 'Lời mời đang được gửi. Vui lòng chờ gửi xong rồi thử lại.')
+    expect(cooldownButton).toBeDisabled()
+    expect(cooldownButton).toHaveAttribute('title', 'Lời mời vừa được gửi gần đây. Vui lòng thử lại sau.')
+    expect(ineligibleButton).toBeDisabled()
+    expect(ineligibleButton).toHaveAttribute('title', 'Tài khoản đã ngừng hoạt động nên không thể gửi lại lời mời.')
+
+    fireEvent.click(pendingButton)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(mockedResend).not.toHaveBeenCalled()
   })
 
   it('shows a resend failure as an action error while keeping the table visible', async () => {
@@ -270,6 +318,8 @@ describe('TeacherStudentsPage', () => {
     await screen.findByText('Học viên A')
 
     fireEvent.click(screen.getByRole('button', { name: 'Gửi lại lời mời Học viên A' }))
+    const dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi lại lời mời' }))
 
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByText('Không thể gửi lại lời mời')).toBeInTheDocument()
@@ -300,6 +350,25 @@ describe('TeacherStudentsPage', () => {
     await waitFor(() => expect(mockedList.mock.calls.length).toBeGreaterThanOrEqual(2))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByText(/Đã cập nhật email học viên/)).toBeInTheDocument()
+  })
+
+  it('reports an unchanged normalized email without calling the API or claiming a resend', async () => {
+    mockedList.mockResolvedValue(apiResponse([makeStudent()]))
+
+    renderPage()
+    await screen.findByText('Học viên A')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa email Học viên A' }))
+    const dialog = await screen.findByRole('dialog')
+
+    fireEvent.change(within(dialog).getByLabelText('Email mới'), { target: { value: '  A@EXAMPLE.COM  ' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu email' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mockedCorrectEmail).not.toHaveBeenCalled()
+    expect(screen.getByText('Email không thay đổi.')).toBeInTheDocument()
+    expect(screen.queryByText(/Đã cập nhật email học viên/)).not.toBeInTheDocument()
+    expect(mockedList).toHaveBeenCalledTimes(1)
   })
 
   it('hides email correction after onboarding and while locked', async () => {

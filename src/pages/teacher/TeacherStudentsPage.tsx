@@ -122,6 +122,27 @@ const invitationStatusBadgeClassNames: Record<InvitationStatus, string> = {
 const isInvitationPending = (delivery: InvitationDelivery | null | undefined) =>
   invitationStatusOf(delivery) === 'pending'
 
+const normalizeEmail = (value: string) => value.trim().toLowerCase()
+
+const resendDisabledReason = (student: TeacherStudentSummary) => {
+  if (isInvitationPending(student.invitationDelivery)) {
+    return 'Lời mời đang được gửi. Vui lòng chờ gửi xong rồi thử lại.'
+  }
+  if (!student.active) {
+    return 'Tài khoản đã ngừng hoạt động nên không thể gửi lại lời mời.'
+  }
+  if (student.locked) {
+    return 'Tài khoản đang bị khóa nên không thể gửi lại lời mời.'
+  }
+  if (!student.mustChangePassword) {
+    return 'Học viên đã đổi mật khẩu nên không thể gửi lại lời mời.'
+  }
+  if (invitationStatusOf(student.invitationDelivery) === 'sent') {
+    return 'Lời mời vừa được gửi gần đây. Vui lòng thử lại sau.'
+  }
+  return 'Không thể gửi lại lời mời cho tài khoản này.'
+}
+
 const formatCreatedAt = (value: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN')
@@ -131,7 +152,7 @@ export function TeacherStudentsPage() {
   const [students, setStudents] = useState<TeacherStudentSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
+  const [info, setInfo] = useState<{ variant: 'success' | 'info'; title: string; message: string } | null>(null)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [searchInput, setSearchInput] = useState('')
@@ -154,6 +175,7 @@ export function TeacherStudentsPage() {
   const [emailError, setEmailError] = useState<string | null>(null)
   const [emailSaving, setEmailSaving] = useState(false)
 
+  const [resendTarget, setResendTarget] = useState<TeacherStudentSummary | null>(null)
   const [resendingId, setResendingId] = useState<number | null>(null)
 
   const loadStudents = useCallback(async (targetPage: number, targetQuery: string) => {
@@ -237,7 +259,12 @@ export function TeacherStudentsPage() {
         setCreateOpen(false)
         resetCreateForm()
         setActionError(null)
-        setInfo('Đã tạo tài khoản học viên và xếp hàng gửi lời mời. Vui lòng kiểm tra email trước khi học viên đổi mật khẩu tạm.')
+        setInfo({
+          variant: 'success',
+          title: 'Thành công',
+          message:
+            'Đã tạo tài khoản học viên và xếp hàng gửi lời mời. Vui lòng kiểm tra email trước khi học viên đổi mật khẩu tạm.',
+        })
         await loadStudents(1, query)
       } catch (err) {
         setCreateError(getApiErrorMessage(err, 'Không thể tạo tài khoản học viên.'))
@@ -267,13 +294,23 @@ export function TeacherStudentsPage() {
     }
     setEmailFieldError(null)
     setEmailError(null)
+    if (normalizeEmail(newEmail) === normalizeEmail(emailTarget.email)) {
+      setEmailTarget(null)
+      setActionError(null)
+      setInfo({ variant: 'info', title: 'Không có thay đổi', message: 'Email không thay đổi.' })
+      return
+    }
     setEmailSaving(true)
     void (async () => {
       try {
         await correctTeacherStudentEmail(emailTarget.id, { email: newEmail.trim() })
         setEmailTarget(null)
         setActionError(null)
-        setInfo('Đã cập nhật email học viên và xếp hàng gửi lại lời mời.')
+        setInfo({
+          variant: 'success',
+          title: 'Thành công',
+          message: 'Đã cập nhật email học viên và xếp hàng gửi lại lời mời.',
+        })
         await loadStudents(page, query)
       } catch (err) {
         setEmailError(getApiErrorMessage(err, 'Không thể cập nhật email học viên.'))
@@ -305,7 +342,11 @@ export function TeacherStudentsPage() {
           await lockTeacherStudent(lockTarget.id)
         }
         setActionError(null)
-        setInfo(lockTarget.locked ? 'Đã mở khóa tài khoản học viên.' : 'Đã khóa tài khoản học viên.')
+        setInfo({
+          variant: 'success',
+          title: 'Thành công',
+          message: lockTarget.locked ? 'Đã mở khóa tài khoản học viên.' : 'Đã khóa tài khoản học viên.',
+        })
         await loadStudents(page, query)
         setLockTarget(null)
       } catch (err) {
@@ -316,17 +357,29 @@ export function TeacherStudentsPage() {
     })()
   }
 
-  const handleResend = (student: TeacherStudentSummary) => {
-    if (resendingId !== null) return
+  const handleOpenResend = (student: TeacherStudentSummary) => {
+    if (resendingId !== null || !student.invitationDelivery?.canResend) return
+    setResendTarget(student)
+  }
+
+  const handleConfirmResend = () => {
+    if (!resendTarget || resendingId !== null) return
+    const student = resendTarget
     setResendingId(student.id)
     setActionError(null)
     setInfo(null)
     void (async () => {
       try {
         await resendTeacherStudentInvitation(student.id)
-        setInfo('Yêu cầu gửi lại lời mời đã được tiếp nhận.')
+        setInfo({
+          variant: 'success',
+          title: 'Thành công',
+          message: 'Yêu cầu gửi lại lời mời đã được tiếp nhận.',
+        })
+        setResendTarget(null)
         await loadStudents(page, query)
       } catch (err) {
+        setResendTarget(null)
         setActionError({
           title: 'Không thể gửi lại lời mời',
           message: getApiErrorMessage(err, 'Không thể gửi lại lời mời. Vui lòng thử lại.'),
@@ -375,9 +428,11 @@ export function TeacherStudentsPage() {
       </form>
 
       {info ? (
-        <Alert variant="success">
-          <AlertTitle>Thành công</AlertTitle>
-          <AlertDescription className="text-success-foreground">{info}</AlertDescription>
+        <Alert variant={info.variant}>
+          <AlertTitle>{info.title}</AlertTitle>
+          <AlertDescription className={info.variant === 'success' ? 'text-success-foreground' : 'text-info-foreground'}>
+            {info.message}
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -429,6 +484,7 @@ export function TeacherStudentsPage() {
                       const invitationStatus = invitationStatusOf(student.invitationDelivery)
                       const adminLocked = student.locked && student.lockSource === 'ADMIN'
                       const canCorrectEmail = student.active && student.mustChangePassword && !student.locked
+                      const canResend = student.invitationDelivery?.canResend === true
                       const resending = resendingId === student.id
                       return (
                         <TableRow key={student.id}>
@@ -458,18 +514,17 @@ export function TeacherStudentsPage() {
                                   Sửa email
                                 </Button>
                               ) : null}
-                              {student.invitationDelivery?.canResend ? (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  loading={resending}
-                                  disabled={resending || isInvitationPending(student.invitationDelivery)}
-                                  aria-label={`Gửi lại lời mời ${student.fullName}`}
-                                  onClick={() => handleResend(student)}
-                                >
-                                  {resending ? 'Đang gửi...' : 'Gửi lại lời mời'}
-                                </Button>
-                              ) : null}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                loading={resending}
+                                disabled={resending || !canResend}
+                                aria-label={`Gửi lại lời mời ${student.fullName}`}
+                                title={canResend ? undefined : resendDisabledReason(student)}
+                                onClick={() => handleOpenResend(student)}
+                              >
+                                {resending ? 'Đang gửi...' : 'Gửi lại lời mời'}
+                              </Button>
                               {adminLocked ? (
                                 <Button
                                   variant="outline"
@@ -680,6 +735,48 @@ export function TeacherStudentsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={resendTarget !== null}
+        onOpenChange={(open) => {
+          if (resendingId !== null) return
+          if (!open) setResendTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="flex items-start gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-warning-background text-warning-foreground">
+                <TriangleAlert className="size-5" aria-hidden="true" />
+              </div>
+              <div className="flex flex-col gap-1">
+                <AlertDialogTitle>Gửi lại lời mời cho {resendTarget?.fullName}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Hệ thống sẽ tạo mật khẩu tạm mới và gửi lời mời đến{' '}
+                  <span className="font-semibold text-foreground">{resendTarget?.email}</span>.
+                  <span className="mt-2 block rounded-lg bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
+                    Mật khẩu tạm trước đó sẽ ngừng hoạt động ngay sau khi bạn xác nhận.
+                  </span>
+                </AlertDialogDescription>
+              </div>
+            </div>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button variant="outline" disabled={resendingId !== null}>
+                Hủy
+              </Button>
+            </AlertDialogCancel>
+            <Button
+              loading={resendingId === resendTarget?.id}
+              disabled={resendingId !== null}
+              onClick={handleConfirmResend}
+            >
+              Gửi lại lời mời
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={lockTarget !== null}
