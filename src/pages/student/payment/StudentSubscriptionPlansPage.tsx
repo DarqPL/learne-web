@@ -28,7 +28,7 @@ const plans: Array<{
     description: 'Mở khóa khóa học trả phí theo hạn mức trình độ, hiệu lực 30 ngày.',
     features: [
       'A2: chọn tối đa 2 khóa trả phí',
-      'B1–C2: chọn tối đa 1 khóa trả phí',
+      'Mỗi trình độ B1, B2, C1, C2: tối đa 1 khóa',
       '50 lượt AI mỗi ngày',
       'Đổi khóa đã chọn nếu chưa có hoạt động học',
     ],
