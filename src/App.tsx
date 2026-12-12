@@ -135,6 +135,9 @@ const StudentPaymentPage = lazy(() =>
 const StudentSubscriptionPlansPage = lazy(() =>
   import('./pages/student/payment/StudentSubscriptionPlansPage').then((module) => ({ default: module.StudentSubscriptionPlansPage })),
 )
+const StudentVipSelectionPage = lazy(() =>
+  import('./pages/student/payment/StudentVipSelectionPage').then((module) => ({ default: module.StudentVipSelectionPage })),
+)
 const StudentProfilePage = lazy(() =>
   import('./pages/student/profile/StudentProfilePage').then((module) => ({ default: module.StudentProfilePage })),
 )
@@ -186,6 +189,7 @@ export default function App() {
                 <Route path="/student/mistake-review" element={<StudentMistakeReviewPage />} />
                 <Route path="/student/mistake-review/sessions/:sessionId" element={<StudentMistakeReviewSessionPage />} />
                 <Route path="/student/subscription" element={<StudentSubscriptionPlansPage />} />
+                <Route path="/student/vip" element={<StudentVipSelectionPage />} />
                 <Route path="/student/payment/orders/:publicId" element={<StudentPaymentPage />} />
               </Route>
             </Route>

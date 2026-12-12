@@ -94,6 +94,15 @@ export interface SubscriptionSummaryResponse {
   proPlusEligible: boolean
 }
 
+export interface VipCourseSelection {
+  id: number
+  courseId: number
+  courseName: string
+  level: string
+  selectedAt: string
+  canChange: boolean
+}
+
 export type GrammarCheckStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED'
 
 export type GrammarCheckErrorType = 'GRAMMAR' | 'SPELLING' | 'PUNCTUATION' | 'WORD_CHOICE' | 'STYLE' | 'OTHER'

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Crown, FileQuestion, Gem, Sparkles } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Alert, AlertDescription, AlertTitle } from '../../../components/shadcn/ui/alert'
 import { Badge } from '../../../components/shadcn/ui/badge'
 import { Button } from '../../../components/shadcn/ui/button'
@@ -25,24 +25,39 @@ const plans: Array<{
     code: 'VIP',
     name: 'VIP',
     priceVnd: 200000,
-    description: 'Mở khóa một khóa học VIP đã chọn.',
-    features: ['Chọn 1 khóa học trả phí', 'Phù hợp mục tiêu ngắn hạn', 'Thanh toán một lần'],
+    description: 'Mở khóa khóa học trả phí theo hạn mức trình độ, hiệu lực 30 ngày.',
+    features: [
+      'A2: chọn tối đa 2 khóa trả phí',
+      'Mỗi trình độ B1, B2, C1, C2: tối đa 1 khóa',
+      '50 lượt AI mỗi ngày',
+      'Đổi khóa đã chọn nếu chưa có hoạt động học',
+    ],
     icon: Crown,
   },
   {
     code: 'PRO',
     name: 'PRO',
     priceVnd: 500000,
-    description: 'Truy cập toàn bộ khóa học trong thời hạn gói.',
-    features: ['Mở khóa toàn bộ khóa học', 'Không cần chọn từng khóa', 'Phù hợp học chuyên sâu'],
+    description: 'Mở khóa toàn bộ khóa học trả phí đã duyệt trong 30 ngày.',
+    features: [
+      'Truy cập mọi khóa học trả phí đã duyệt',
+      'Đăng ký từng khóa để bắt đầu học',
+      '150 lượt AI mỗi ngày',
+      'Hiệu lực 30 ngày',
+    ],
     icon: Sparkles,
   },
   {
     code: 'PRO_PLUS',
     name: 'Pro+',
     priceVnd: 350000,
-    description: 'Gói nâng cao theo cấu hình Phase B.',
-    features: ['Quyền truy cập nâng cao', 'Ưu tiên trải nghiệm học tập', 'Gia hạn linh hoạt'],
+    description: 'Gói ưu đãi dành riêng cho học viên do giảng viên tạo, quyền lợi như PRO.',
+    features: [
+      'Quyền truy cập khóa học như PRO',
+      '150 lượt AI mỗi ngày',
+      'Chỉ dành cho tài khoản do giảng viên tạo',
+      'Giá ưu đãi, hiệu lực 30 ngày',
+    ],
     icon: Gem,
   },
 ]
@@ -169,6 +184,11 @@ export function StudentSubscriptionPlansPage() {
               <p className="text-sm text-gray-600">
                 AI đã dùng hôm nay: {subscription.aiUsedToday}/{subscription.aiDailyLimit}
               </p>
+              {subscription.planCode === 'VIP' ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/student/vip">Quản lý khóa VIP</Link>
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
         ) : (
