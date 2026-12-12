@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { StudentLayout } from './StudentLayout'
-import { ThemeProvider } from '../lib/theme/ThemeProvider'
 
 vi.mock('../lib/auth/auth-context', () => ({
   useAuth: () => ({ user: { fullName: 'An', email: 'an@example.com', role: 'STUDENT' }, logout: vi.fn() }),
@@ -12,13 +11,13 @@ vi.mock('../lib/auth/auth-context', () => ({
 describe('StudentLayout', () => {
   it('renders top nav and full-width outlet without sidebar', () => {
   render(
-    <ThemeProvider><MemoryRouter initialEntries={['/student']}>
+    <MemoryRouter initialEntries={['/student']}>
       <Routes>
         <Route element={<StudentLayout />}>
           <Route path="/student" element={<div>Student outlet</div>} />
         </Route>
       </Routes>
-    </MemoryRouter></ThemeProvider>,
+    </MemoryRouter>,
   )
 
   expect(screen.queryByLabelText('Điều hướng học viên')).not.toBeInTheDocument()

@@ -137,7 +137,7 @@ describe('StudentCourseRecommendationsPage learning-path sync', () => {
     const matchLabel = screen.getByText('Độ phù hợp')
     const matchBadge = matchLabel.closest('[data-slot="badge"]')
     expect(matchBadge).not.toBeNull()
-    expect(matchBadge).toHaveClass('bg-info-background')
+    expect(matchBadge).toHaveClass('bg-violet-50')
 
     const actions = screen.getAllByRole('link', { name: /Xem khóa học/i })
     expect(actions).toHaveLength(1)

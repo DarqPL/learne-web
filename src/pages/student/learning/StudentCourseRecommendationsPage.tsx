@@ -57,19 +57,23 @@ function GuidanceSection({ guidance, evidenceSource }: { guidance: Recommendatio
   const evidenceSourceLabel = getEvidenceSourceLabel(guidance.evidenceSource ?? evidenceSource)
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex size-8 items-center justify-center rounded-xl bg-info-background text-info-foreground">
+        <span className="flex size-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
           <Sparkles aria-hidden="true" className="size-4" />
         </span>
-        <h2 className="text-base font-semibold text-foreground">Gợi ý dựa trên bằng chứng</h2>
-        {evidenceSourceLabel ? <Badge variant="secondary">Nguồn: {evidenceSourceLabel}</Badge> : null}
+        <h2 className="text-base font-semibold text-gray-950">Gợi ý dựa trên bằng chứng</h2>
+        {evidenceSourceLabel ? (
+          <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700">
+            Nguồn: {evidenceSourceLabel}
+          </Badge>
+        ) : null}
       </div>
 
       {guidance.strengths.length > 0 ? (
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Điểm mạnh đã thể hiện</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
+          <h3 className="text-sm font-semibold text-gray-950">Điểm mạnh đã thể hiện</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-600">
             {guidance.strengths.map((strength) => (
               <li key={strength}>{strength}</li>
             ))}
@@ -79,8 +83,8 @@ function GuidanceSection({ guidance, evidenceSource }: { guidance: Recommendatio
 
       {guidance.improvementAreas.length > 0 ? (
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Nội dung cần cải thiện</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
+          <h3 className="text-sm font-semibold text-gray-950">Nội dung cần cải thiện</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-600">
             {guidance.improvementAreas.map((area) => (
               <li key={area}>{area}</li>
             ))}
@@ -90,8 +94,8 @@ function GuidanceSection({ guidance, evidenceSource }: { guidance: Recommendatio
 
       {guidance.uncertaintyNotes.length > 0 ? (
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Lưu ý về độ chắc chắn</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
+          <h3 className="text-sm font-semibold text-gray-950">Lưu ý về độ chắc chắn</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-gray-600">
             {guidance.uncertaintyNotes.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -100,12 +104,20 @@ function GuidanceSection({ guidance, evidenceSource }: { guidance: Recommendatio
       ) : null}
 
       {guidance.practiceSuggestion ? (
-        <p className="text-sm leading-6 text-muted-foreground">{guidance.practiceSuggestion}</p>
+        <p className="text-sm leading-6 text-gray-600">{guidance.practiceSuggestion}</p>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        {guidance.writingStatus === 'NOT_ASSESSED' ? <Badge variant="secondary">Viết: Chưa đánh giá</Badge> : null}
-        {guidance.noMatchingCourse ? <Badge variant="warning">Chưa có khóa học phù hợp trong danh mục</Badge> : null}
+        {guidance.writingStatus === 'NOT_ASSESSED' ? (
+          <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-700">
+            Viết: Chưa đánh giá
+          </Badge>
+        ) : null}
+        {guidance.noMatchingCourse ? (
+          <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+            Chưa có khóa học phù hợp trong danh mục
+          </Badge>
+        ) : null}
       </div>
     </section>
   )
@@ -211,23 +223,23 @@ export function StudentCourseRecommendationsPage() {
       <section className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Khóa học AI đề xuất</h1>
-            <p className="mt-1 text-base leading-7 text-muted-foreground">
+            <h1 className="text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">Khóa học AI đề xuất</h1>
+            <p className="mt-1 text-base leading-7 text-gray-600">
               AI phân tích bài kiểm tra đầu vào và dữ liệu học tập để ưu tiên khóa học phù hợp với kỹ năng cần cải thiện.
             </p>
             {path ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {path.generatedAt ? (
-                  <Badge variant="secondary">
+                  <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700">
                     <CalendarClock aria-hidden="true" />
                     <span>Ngày tạo {formatStudentLearningDate(path.generatedAt)}</span>
                   </Badge>
                 ) : null}
 
                 {isNoMatch ? (
-                  <Badge variant="warning">Không có kết quả phù hợp</Badge>
+                  <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">Không có kết quả phù hợp</Badge>
                 ) : (
-                  <Badge variant="info">
+                  <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
                     <ListChecks aria-hidden="true" />
                     <span>{sortedItems.length} khóa học đề xuất</span>
                   </Badge>
@@ -242,10 +254,10 @@ export function StudentCourseRecommendationsPage() {
       </section>
 
       {error && errorKind === 'generic' ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-800">
           <XCircle aria-hidden="true" data-icon="inline-start" />
           <AlertTitle>Đã xảy ra lỗi</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="text-red-700">{error}</AlertDescription>
         </Alert>
       ) : null}
       {error && errorKind === 'service' ? (
@@ -258,30 +270,30 @@ export function StudentCourseRecommendationsPage() {
         </Alert>
       ) : null}
       {info ? (
-        <Alert variant="info">
+        <Alert className="border-indigo-200 bg-indigo-50 text-indigo-800">
           <Info aria-hidden="true" data-icon="inline-start" />
           <AlertTitle>Thông tin đề xuất</AlertTitle>
-          <AlertDescription>{info}</AlertDescription>
+          <AlertDescription className="text-indigo-700">{info}</AlertDescription>
         </Alert>
       ) : null}
 
       {loading ? (
-        <Card className="border-dashed border-border bg-card shadow-sm">
-          <CardContent className="flex items-center gap-4 p-6 text-muted-foreground">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+        <Card className="border-dashed border-indigo-200 bg-white/90 shadow-sm">
+          <CardContent className="flex items-center gap-4 p-6 text-gray-600">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <Loader2 aria-hidden="true" className="size-5 animate-spin" />
             </span>
             <div>
-              <p className="font-medium text-foreground">Đang tải đề xuất khóa học</p>
-              <p className="text-sm text-muted-foreground">Hệ thống đang lấy các khóa học AI đề xuất cho bạn.</p>
+              <p className="font-medium text-gray-900">Đang tải đề xuất khóa học</p>
+              <p className="text-sm text-gray-500">Hệ thống đang lấy các khóa học AI đề xuất cho bạn.</p>
             </div>
           </CardContent>
         </Card>
       ) : errorKind === 'service' ? (
-        <Card className="border-destructive/30 bg-card shadow-sm">
+        <Card className="border-red-200 bg-white shadow-sm">
           <CardContent className="flex flex-col items-start gap-3 p-6">
-            <h2 className="text-lg font-semibold text-foreground">Chưa thể tải đề xuất</h2>
-            <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+            <h2 className="text-lg font-semibold text-gray-950">Chưa thể tải đề xuất</h2>
+            <p className="max-w-xl text-sm leading-6 text-gray-600">
               Đề xuất khóa học cần dịch vụ AI và hiện dịch vụ này đang gián đoạn. Đây không phải là kết quả không có khóa học phù hợp.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -295,10 +307,10 @@ export function StudentCourseRecommendationsPage() {
           </CardContent>
         </Card>
       ) : path === null ? (
-        <Card className="border-dashed border-border bg-card text-center shadow-sm">
+        <Card className="border-dashed border-gray-200 bg-white text-center shadow-sm">
           <CardContent className="flex flex-col items-center gap-0 p-8">
-            <h2 className="mt-4 text-lg font-semibold text-foreground">Chưa có khóa học AI đề xuất</h2>
-            <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+            <h2 className="mt-4 text-lg font-semibold text-gray-950">Chưa có khóa học AI đề xuất</h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-gray-600">
               Nếu bạn đã hoàn thành hoặc bỏ qua bài kiểm tra đầu vào, hãy tạo đề xuất. Nếu chưa, hãy làm bài kiểm tra để AI có dữ liệu chính xác hơn.
             </p>
             <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
@@ -314,10 +326,10 @@ export function StudentCourseRecommendationsPage() {
       ) : isNoMatch ? (
         <div className="flex min-w-0 flex-col gap-6">
           {path.guidance ? <GuidanceSection guidance={path.guidance} evidenceSource={path.evidenceSource} /> : null}
-          <Card className="border-dashed border-border bg-card shadow-sm">
+          <Card className="border-dashed border-gray-200 bg-white shadow-sm">
             <CardContent className="p-6">
-              <h2 className="text-lg font-semibold text-foreground">Chưa có khóa học phù hợp</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              <h2 className="text-lg font-semibold text-gray-950">Chưa có khóa học phù hợp</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
                 {path.guidance?.noMatchingCourseNotice ||
                   'Hiện chưa có khóa học nào trong danh mục phù hợp với hồ sơ của bạn. Bạn có thể tiếp tục luyện tập theo gợi ý bên trên và thử lại sau.'}
               </p>
@@ -338,14 +350,14 @@ export function StudentCourseRecommendationsPage() {
 
           <section className="flex min-w-0 flex-col gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Thứ tự đề xuất</p>
-              <h2 className="mt-1 text-xl font-semibold text-foreground">Khóa học nên bắt đầu</h2>
+              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Thứ tự đề xuất</p>
+              <h2 className="mt-1 text-xl font-semibold text-gray-950">Khóa học nên bắt đầu</h2>
             </div>
 
             {sortedItems.length === 0 ? (
-              <Card className="border-dashed border-border bg-card shadow-sm">
+              <Card className="border-dashed border-gray-200 bg-white shadow-sm">
                 <CardContent className="p-6">
-                  <p className="text-sm leading-6 text-muted-foreground">Danh sách hiện chưa có khóa học đề xuất. Hãy tạo lại sau khi có thêm dữ liệu học tập.</p>
+                  <p className="text-sm leading-6 text-gray-600">Danh sách hiện chưa có khóa học đề xuất. Hãy tạo lại sau khi có thêm dữ liệu học tập.</p>
                 </CardContent>
               </Card>
             ) : (
@@ -356,26 +368,30 @@ export function StudentCourseRecommendationsPage() {
                   return (
                     <Card
                       key={item.id}
-                      className="h-full flex flex-col gap-2.5 overflow-hidden border-border bg-card p-4 transition-colors hover:border-ring/50 hover:shadow-sm"
+                      className="h-full flex flex-col gap-2.5 overflow-hidden border-gray-200 bg-white p-4 transition-colors hover:border-indigo-200 hover:shadow-sm"
                     >
                       <CardHeader className="flex flex-col gap-2.5 p-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="secondary">{item.level}</Badge>
-                          <Badge variant="info">{getCourseTypeLabel(item.type)}</Badge>
-                          {item.enrolled ? <Badge variant="success">Đã đăng ký</Badge> : null}
+                          <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700">
+                            {item.level}
+                          </Badge>
+                          <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                            {getCourseTypeLabel(item.type)}
+                          </Badge>
+                          {item.enrolled ? <Badge className="bg-emerald-600 text-white">Đã đăng ký</Badge> : null}
                         </div>
                         <div className="flex min-w-0 flex-col gap-1">
-                          <h3 className="text-lg font-semibold tracking-tight text-foreground">{item.courseTitle}</h3>
-                          <p className="text-xs leading-5 text-muted-foreground">Giảng viên: {item.teacherName}</p>
+                          <h3 className="text-lg font-semibold tracking-tight text-gray-950">{item.courseTitle}</h3>
+                          <p className="text-xs leading-5 text-gray-500">Giảng viên: {item.teacherName}</p>
                         </div>
-                        <Badge variant="info" className="w-fit">
+                        <Badge variant="outline" className="w-fit border-violet-200 bg-violet-50 text-violet-700">
                           <span>Độ phù hợp</span>
                           <span aria-hidden="true">·</span>
-                          <span className="text-lg font-bold text-info-foreground">{scorePercent}%</span>
+                          <span className="text-lg font-bold text-violet-700">{scorePercent}%</span>
                         </Badge>
                       </CardHeader>
                       <CardContent className="p-0">
-                        <p className="line-clamp-2 text-sm leading-6 text-muted-foreground">
+                        <p className="line-clamp-2 text-sm leading-6 text-gray-600">
                           {item.reason || 'AI đề xuất khóa học này dựa trên kết quả kiểm tra đầu vào và dữ liệu học tập hiện có.'}
                         </p>
                       </CardContent>
