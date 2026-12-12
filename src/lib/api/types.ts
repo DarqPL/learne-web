@@ -1130,6 +1130,10 @@ export interface AdminStudentSummary {
   lastActivityDate: string | null
   enrollmentCount: number
   completedLessonCount: number
+  planCode: PlanCode | null
+  planEndsAt: string | null
+  nextPlanCode: PlanCode | null
+  nextPlanStartsAt: string | null
 }
 
 export interface AdminStudentDetail {
@@ -1166,6 +1170,10 @@ export interface AdminStudentDetail {
     practiceType: AiTutorPracticeType
     updatedAt: string | null
   }>
+  proPlusEligible: boolean
+  currentPlan: AdminStudentCurrentPlan | null
+  nextPlan: AdminUpcomingPlan | null
+  subscriptions: AdminStudentSubscription[]
 }
 
 export type CouponDiscountType = 'PERCENT' | 'FIXED_AMOUNT'
@@ -1318,6 +1326,13 @@ export interface PlanPriceHistory {
   changedAt: string | null
 }
 
+export interface AdminStudentCurrentPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+  source: SubscriptionSource
+}
+
 export interface AdminUpcomingPlan {
   planCode: PlanCode
   startsAt: string
@@ -1367,12 +1382,7 @@ export interface AdminStudentSubscription {
 }
 
 export interface AdminStudentPlanHistory {
-  currentPlan: {
-    planCode: PlanCode
-    startsAt: string
-    endsAt: string
-    source: SubscriptionSource
-  } | null
+  currentPlan: AdminStudentCurrentPlan | null
   nextPlan: AdminUpcomingPlan | null
   subscriptions: AdminStudentSubscription[]
 }

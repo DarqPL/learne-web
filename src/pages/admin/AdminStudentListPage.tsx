@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Eye, Lock, LockOpen, TriangleAlert, XCircle } from 'lucide-react'
 import { getApiErrorMessage } from '../../lib/api/client'
 import { adminListStudents, adminLockUser, adminUnlockUser } from '../../lib/api/adminApi'
-import type { AdminStudentSummary } from '../../lib/api/types'
+import type { AdminStudentSummary, PlanCode } from '../../lib/api/types'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -51,6 +51,25 @@ const accountStatusBadgeClassNames: Record<AccountStatus, string> = {
   locked: 'border-red-200 bg-red-50 text-red-700',
   mustChange: 'border-amber-200 bg-amber-50 text-amber-800',
   active: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+}
+
+const planLabels: Record<PlanCode, string> = {
+  VIP: 'VIP',
+  PRO: 'PRO',
+  PRO_PLUS: 'Pro+',
+}
+
+const planBadgeClassNames: Record<PlanCode, string> = {
+  VIP: 'border-amber-200 bg-amber-50 text-amber-800',
+  PRO: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  PRO_PLUS: 'border-purple-200 bg-purple-50 text-purple-700',
+}
+
+const formatDate = (value: string | null) => {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat('vi-VN').format(date)
 }
 
 export function AdminStudentListPage() {
@@ -175,6 +194,7 @@ export function AdminStudentListPage() {
                   <TableHead>Họ và tên</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Trạng thái</TableHead>
+                  <TableHead>Gói</TableHead>
                   <TableHead>XP</TableHead>
                   <TableHead>Streak</TableHead>
                   <TableHead>Khóa đã đăng ký</TableHead>
@@ -185,6 +205,8 @@ export function AdminStudentListPage() {
               <TableBody>
                 {pagedStudents?.map((student) => {
                   const accountStatus = accountStatusOf(student)
+                  const planEndsAt = formatDate(student.planEndsAt)
+                  const nextPlanStartsAt = formatDate(student.nextPlanStartsAt)
                   return (
                     <TableRow key={student.userId}>
                       <TableCell className="font-medium">{student.fullName}</TableCell>
@@ -193,6 +215,29 @@ export function AdminStudentListPage() {
                         <Badge variant="outline" className={accountStatusBadgeClassNames[accountStatus]}>
                           {accountStatusLabels[accountStatus]}
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex min-w-0 flex-col items-start gap-1">
+                          {student.planCode ? (
+                            <>
+                              <Badge variant="outline" className={planBadgeClassNames[student.planCode]}>
+                                {planLabels[student.planCode]}
+                              </Badge>
+                              {planEndsAt ? (
+                                <span className="text-xs text-gray-500">Hết hạn {planEndsAt}</span>
+                              ) : null}
+                            </>
+                          ) : (
+                            <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-600">
+                              Miễn phí
+                            </Badge>
+                          )}
+                          {student.nextPlanCode && nextPlanStartsAt ? (
+                            <span className="text-xs font-medium text-indigo-600">
+                              Sắp tới: {planLabels[student.nextPlanCode]} từ {nextPlanStartsAt}
+                            </span>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell>{student.totalXp}</TableCell>
                       <TableCell>{student.currentStreakDays}</TableCell>

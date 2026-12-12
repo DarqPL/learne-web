@@ -32,9 +32,15 @@ function makeStudent(overrides: Partial<AdminStudentSummary> = {}): AdminStudent
     lastActivityDate: null,
     enrollmentCount: 2,
     completedLessonCount: 5,
+    planCode: null,
+    planEndsAt: null,
+    nextPlanCode: null,
+    nextPlanStartsAt: null,
     ...overrides,
   }
 }
+
+const formatDate = (value: string) => new Intl.DateTimeFormat('vi-VN').format(new Date(value))
 
 const eightStudents: AdminStudentSummary[] = [
   makeStudent({ userId: 1, fullName: 'Hoc Sinh 1', email: 'hs1@example.com' }),
@@ -146,6 +152,45 @@ describe('AdminStudentListPage shadcn sync', () => {
     expect(detailLink).toHaveAttribute('href', '/admin/students/1')
     expect(detailLink).toHaveAttribute('title', 'Chi tiết')
     expect(screen.getByRole('button', { name: 'Khóa tài khoản Hoc Sinh 1' })).toBeInTheDocument()
+  })
+
+  it('renders the current plan badge with its expiry', async () => {
+    mockedList.mockResolvedValue(
+      apiResponse([
+        makeStudent({
+          userId: 1,
+          planCode: 'PRO',
+          planEndsAt: '2026-06-30T00:00:00.000Z',
+        }),
+      ]),
+    )
+
+    renderPage()
+
+    await screen.findByRole('table')
+    expect(screen.getByText('PRO')).toBeInTheDocument()
+    expect(screen.getByText(`Hết hạn ${formatDate('2026-06-30T00:00:00.000Z')}`)).toBeInTheDocument()
+  })
+
+  it('renders a Free badge with the upcoming plan line', async () => {
+    mockedList.mockResolvedValue(
+      apiResponse([
+        makeStudent({
+          userId: 1,
+          planCode: null,
+          nextPlanCode: 'PRO',
+          nextPlanStartsAt: '2026-07-15T00:00:00.000Z',
+        }),
+      ]),
+    )
+
+    renderPage()
+
+    await screen.findByRole('table')
+    expect(screen.getByText('Miễn phí')).toBeInTheDocument()
+    expect(
+      screen.getByText(`Sắp tới: PRO từ ${formatDate('2026-07-15T00:00:00.000Z')}`),
+    ).toBeInTheDocument()
   })
 
   it('opens an AlertDialog naming the user for lock and confirms via lock API without window.confirm', async () => {

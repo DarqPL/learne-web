@@ -40,6 +40,10 @@ function makeDetail(overrides: Partial<AdminStudentDetail> = {}): AdminStudentDe
       { id: 31, originalText: 'I go school', correctedText: 'I go to school', createdAt: '2026-03-02T00:00:00.000Z' },
     ],
     recentAiConversations: [{ id: 41, title: 'Hoi thoai AI', practiceType: 'FREE_CHAT', updatedAt: '2026-03-03T00:00:00.000Z' }],
+    proPlusEligible: true,
+    currentPlan: null,
+    nextPlan: null,
+    subscriptions: [],
     ...overrides,
   }
 }
@@ -104,6 +108,10 @@ describe('AdminStudentDetailPage shadcn sync', () => {
     expect(screen.getByText('Bai quiz 1')).toBeInTheDocument()
     expect(screen.getByText(/I go school/)).toBeInTheDocument()
     expect(screen.getByText('Hoi thoai AI')).toBeInTheDocument()
+
+    expect(screen.getByText('Gói học')).toBeInTheDocument()
+    expect(screen.getByText('Miễn phí')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gán gói' })).toBeInTheDocument()
   })
 
   it('locks via AlertDialog naming the user without window.confirm', async () => {

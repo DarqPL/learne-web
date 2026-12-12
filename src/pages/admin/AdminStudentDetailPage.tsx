@@ -27,6 +27,7 @@ import { Button } from '../../components/shadcn/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/shadcn/ui/card'
 import { Skeleton } from '../../components/shadcn/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/shadcn/ui/table'
+import { AdminStudentPlanPanel } from './students/AdminStudentPlanPanel'
 
 const enrollmentStatusLabels: Record<EnrollmentStatus, string> = {
   ACTIVE: 'Đang học',
@@ -207,6 +208,8 @@ export function AdminStudentDetailPage() {
               </Card>
             ))}
           </section>
+
+          <AdminStudentPlanPanel student={student} onChanged={() => void load()} />
 
           <Card>
             <CardHeader>
