@@ -61,6 +61,9 @@ const AdminCouponPage = lazy(() =>
 const TeacherProfilePage = lazy(() =>
   import('./pages/teacher/TeacherProfilePage').then((module) => ({ default: module.TeacherProfilePage })),
 )
+const TeacherStudentsPage = lazy(() =>
+  import('./pages/teacher/TeacherStudentsPage').then((module) => ({ default: module.TeacherStudentsPage })),
+)
 const TeacherListPage = lazy(() =>
   import('./pages/student/TeacherListPage').then((module) => ({ default: module.TeacherListPage })),
 )
@@ -192,6 +195,7 @@ export default function App() {
                 <Route path="/teacher/content" element={<TeacherContentPage />} />
                 <Route path="/teacher/content/courses/:courseId" element={<TeacherCourseBuilderPage />} />
                 <Route path="/teacher/content/courses/:courseId/lessons/:lessonId" element={<TeacherLessonWorkspacePage />} />
+                <Route path="/teacher/students" element={<TeacherStudentsPage />} />
                 <Route path="/teacher/profile" element={<TeacherProfilePage />} />
               </Route>
             </Route>

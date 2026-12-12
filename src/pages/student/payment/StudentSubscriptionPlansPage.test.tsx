@@ -48,6 +48,7 @@ function makeSubscription(overrides: Partial<SubscriptionSummaryResponse> = {}):
     aiUsedToday: 0,
     startsAt: null,
     endsAt: null,
+    proPlusEligible: false,
     ...overrides,
   }
 }
@@ -123,5 +124,47 @@ describe('StudentSubscriptionPlansPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /chọn gói vip/i }))
 
     await waitFor(() => expect(mockedCheckoutPlan).toHaveBeenCalledWith('VIP', { couponCode: 'vip10' }))
+  })
+
+  it('hides Pro+ when proPlusEligible is false', async () => {
+    mockedGetStudentSubscription.mockResolvedValue(subscriptionApiResponse(makeSubscription({ proPlusEligible: false })))
+
+    renderPlansPage()
+
+    expect(await screen.findByRole('button', { name: 'Chọn gói VIP' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói PRO' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chọn gói Pro+' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Pro+')).not.toBeInTheDocument()
+  })
+
+  it('shows Pro+ when proPlusEligible is true', async () => {
+    mockedGetStudentSubscription.mockResolvedValue(subscriptionApiResponse(makeSubscription({ proPlusEligible: true })))
+
+    renderPlansPage()
+
+    expect(await screen.findByRole('button', { name: 'Chọn gói Pro+' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói VIP' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói PRO' })).toBeInTheDocument()
+  })
+
+  it('still shows VIP and PRO while the summary is loading or failed', async () => {
+    mockedGetStudentSubscription.mockReturnValue(new Promise(() => {}))
+
+    const loadingView = renderPlansPage()
+
+    expect(screen.getByRole('button', { name: 'Chọn gói VIP' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói PRO' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chọn gói Pro+' })).not.toBeInTheDocument()
+
+    loadingView.unmount()
+
+    mockedGetStudentSubscription.mockRejectedValue(new Error('summary failed'))
+
+    renderPlansPage()
+
+    expect(await screen.findByText(/không thể tải gói đang hoạt động/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói VIP' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói PRO' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chọn gói Pro+' })).not.toBeInTheDocument()
   })
 })
