@@ -200,6 +200,59 @@ describe('AdminStudentPlanPanel', () => {
     expect(within(dialog).getByText(/1 đơn hàng cùng gói đang chờ thanh toán/)).toBeInTheDocument()
   })
 
+  it('describes a future preview as queued and keeps current benefits unchanged', async () => {
+    mockedPreview.mockResolvedValue({
+      data: makePreview({
+        startsAt: '2099-01-01T00:00:00.000Z',
+        endsAt: '2099-01-31T00:00:00.000Z',
+      }),
+    } as never)
+    renderPanel(makeStudent())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gán gói' }))
+    const dialog = await screen.findByRole('dialog')
+    await choosePlan('PRO')
+
+    expect(
+      await within(dialog).findByText(
+        `Cấp hoặc gia hạn gói cho Hoc Sinh Goi. Gói mới sẽ được xếp lịch từ ${formatDateTime('2099-01-01T00:00:00.000Z')}.`,
+      ),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText('Gói mới sẽ được xếp lịch')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        `Gói mới sẽ bắt đầu từ ${formatDateTime('2099-01-01T00:00:00.000Z')}; quyền lợi hiện tại không thay đổi. Kiểm tra kỹ gói, thời hạn và ngày bắt đầu trước khi xác nhận. Thao tác này không thể hoàn tác.`,
+      ),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText('Thay đổi có hiệu lực ngay')).not.toBeInTheDocument()
+  })
+
+  it('describes an immediate preview as effective now', async () => {
+    mockedPreview.mockResolvedValue({
+      data: makePreview({
+        startsAt: '2000-01-01T00:00:00.000Z',
+        endsAt: '2000-01-31T00:00:00.000Z',
+      }),
+    } as never)
+    renderPanel(makeStudent())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gán gói' }))
+    const dialog = await screen.findByRole('dialog')
+    await choosePlan('PRO')
+
+    expect(
+      await within(dialog).findByText(
+        'Cấp hoặc gia hạn gói cho Hoc Sinh Goi. Lịch áp dụng do máy chủ tính toán và có hiệu lực ngay.',
+      ),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText('Thay đổi có hiệu lực ngay')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        'Học viên nhận quyền lợi mới ngay khi gán. Kiểm tra kỹ gói, thời hạn và ngày bắt đầu trước khi xác nhận. Thao tác này không thể hoàn tác.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('disables Pro+ for a non-eligible student with an explanation', async () => {
     renderPanel(makeStudent({ proPlusEligible: false }))
 
@@ -295,6 +348,9 @@ describe('AdminStudentPlanPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hủy gói PRO' }))
     const dialog = await screen.findByRole('alertdialog')
+    expect(
+      within(dialog).getByText('Quyền truy cập sẽ bị thu hồi ngay lập tức. Thao tác này không thể hoàn tác.'),
+    ).toBeInTheDocument()
     const confirm = within(dialog).getByRole('button', { name: 'Xác nhận hủy' })
     expect(confirm).toBeDisabled()
 
@@ -306,5 +362,29 @@ describe('AdminStudentPlanPanel', () => {
       expect(mockedCancel).toHaveBeenCalledWith(42, 77, { reason: 'Thu hồi gói' }),
     )
     expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses scheduled-plan copy when cancelling an upcoming Admin grant', async () => {
+    renderPanel(
+      makeStudent({
+        subscriptions: [
+          makeSubscription({
+            id: 77,
+            source: 'ADMIN_GRANT',
+            state: 'UPCOMING',
+            startsAt: '2099-01-01T00:00:00.000Z',
+            endsAt: '2099-01-31T00:00:00.000Z',
+          }),
+        ],
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy gói PRO' }))
+    const dialog = await screen.findByRole('alertdialog')
+
+    expect(
+      within(dialog).getByText('Gói đã lên lịch sẽ bị hủy; không ảnh hưởng quyền lợi hiện tại.'),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(/thu hồi ngay lập tức/i)).not.toBeInTheDocument()
   })
 })

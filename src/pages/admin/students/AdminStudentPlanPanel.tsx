@@ -89,6 +89,8 @@ const isConflictError = (error: unknown) => {
   return (error as { response?: { status?: number } }).response?.status === 409
 }
 
+const startsInFuture = (value: string) => new Date(value).getTime() > Date.now()
+
 interface AssignPlanDialogProps {
   student: AdminStudentDetail
   open: boolean
@@ -101,6 +103,7 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
   const [durationInput, setDurationInput] = useState('30')
   const [reason, setReason] = useState('')
   const [preview, setPreview] = useState<AdminPlanAssignmentPreview | null>(null)
+  const [previewStartsInFuture, setPreviewStartsInFuture] = useState(false)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [conflictNotice, setConflictNotice] = useState(false)
@@ -124,6 +127,7 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
       nextDurationDays <= MAX_DURATION_DAYS
     if (!nextDurationValid) {
       setPreview(null)
+      setPreviewStartsInFuture(false)
       setPreviewError(null)
       setPreviewLoading(false)
       return
@@ -138,10 +142,14 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
         planCode: nextPlanCode,
         durationDays: nextDurationDays,
       })
-      if (previewSeq.current === seq) setPreview(response.data)
+      if (previewSeq.current === seq) {
+        setPreview(response.data)
+        setPreviewStartsInFuture(startsInFuture(response.data.startsAt))
+      }
     } catch (err) {
       if (previewSeq.current === seq) {
         setPreview(null)
+        setPreviewStartsInFuture(false)
         setPreviewError(getApiErrorMessage(err, 'Không thể xem trước lịch gói học.'))
       }
     } finally {
@@ -154,6 +162,29 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
     reason.trim().length >= MIN_REASON_LENGTH &&
     !previewLoading &&
     !submitting
+
+  const previewDescription = preview
+    ? previewStartsInFuture
+      ? `Cấp hoặc gia hạn gói cho ${student.fullName}. Gói mới sẽ được xếp lịch từ ${formatPlanDateTime(preview.startsAt)}.`
+      : `Cấp hoặc gia hạn gói cho ${student.fullName}. Lịch áp dụng do máy chủ tính toán và có hiệu lực ngay.`
+    : `Cấp hoặc gia hạn gói cho ${student.fullName}. Lịch áp dụng do máy chủ tính toán trước khi xác nhận.`
+
+  const effectWarning = !preview
+    ? {
+        title: 'Kiểm tra lịch trước khi xác nhận',
+        description:
+          'Lịch áp dụng sẽ theo kết quả xem trước từ máy chủ. Kiểm tra kỹ gói, thời hạn và ngày bắt đầu trước khi xác nhận. Thao tác này không thể hoàn tác.',
+      }
+    : previewStartsInFuture
+      ? {
+          title: 'Gói mới sẽ được xếp lịch',
+          description: `Gói mới sẽ bắt đầu từ ${formatPlanDateTime(preview.startsAt)}; quyền lợi hiện tại không thay đổi. Kiểm tra kỹ gói, thời hạn và ngày bắt đầu trước khi xác nhận. Thao tác này không thể hoàn tác.`,
+        }
+      : {
+          title: 'Thay đổi có hiệu lực ngay',
+          description:
+            'Học viên nhận quyền lợi mới ngay khi gán. Kiểm tra kỹ gói, thời hạn và ngày bắt đầu trước khi xác nhận. Thao tác này không thể hoàn tác.',
+        }
 
   function handleOpenChange(next: boolean) {
     if (submitting) return
@@ -195,9 +226,7 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Gán gói học</DialogTitle>
-          <DialogDescription>
-            Cấp hoặc gia hạn gói cho {student.fullName}. Lịch áp dụng do máy chủ tính toán và có hiệu lực ngay.
-          </DialogDescription>
+          <DialogDescription>{previewDescription}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit}>
@@ -337,10 +366,8 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
 
             <Alert variant="warning">
               <TriangleAlert aria-hidden="true" />
-              <AlertTitle>Thay đổi có hiệu lực ngay</AlertTitle>
-              <AlertDescription>
-                Học viên nhận quyền lợi mới ngay khi gán. Kiểm tra kỹ gói, thời hạn và ngày bắt đầu trước khi xác nhận.
-              </AlertDescription>
+              <AlertTitle>{effectWarning.title}</AlertTitle>
+              <AlertDescription>{effectWarning.description}</AlertDescription>
             </Alert>
           </FieldGroup>
 
@@ -378,6 +405,7 @@ function CancelSubscriptionDialog({
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const canSubmit = reason.trim().length >= MIN_REASON_LENGTH && !cancelling
+  const isUpcoming = subscription.state === 'UPCOMING'
 
   function handleOpenChange(next: boolean) {
     if (cancelling) return
@@ -412,11 +440,19 @@ function CancelSubscriptionDialog({
             <div className="flex flex-col gap-1">
               <AlertDialogTitle>Hủy gói {planLabels[subscription.planCode]}?</AlertDialogTitle>
               <AlertDialogDescription>
-                Gói {planLabels[subscription.planCode]} của học viên sẽ bị thu hồi từ{' '}
+                Gói {planLabels[subscription.planCode]} của học viên{' '}
+                {isUpcoming ? 'đã được lên lịch' : 'sẽ bị thu hồi'} từ{' '}
                 {formatPlanDateTime(subscription.startsAt)} đến {formatPlanDateTime(subscription.endsAt)}.
                 <span className="mt-2 block rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-                  Quyền truy cập sẽ bị thu hồi ngay lập tức. Thao tác này không thể hoàn tác.
+                  {isUpcoming
+                    ? 'Gói đã lên lịch sẽ bị hủy; không ảnh hưởng quyền lợi hiện tại.'
+                    : 'Quyền truy cập sẽ bị thu hồi ngay lập tức. Thao tác này không thể hoàn tác.'}
                 </span>
+                {isUpcoming ? (
+                  <span className="mt-1 block text-sm font-medium text-red-700">
+                    Thao tác này không thể hoàn tác.
+                  </span>
+                ) : null}
               </AlertDialogDescription>
               {submitError ? (
                 <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-800">
