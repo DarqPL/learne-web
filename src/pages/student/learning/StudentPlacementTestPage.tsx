@@ -282,7 +282,7 @@ function PlacementSkillProfileCard({ profile }: { profile: PlacementSkillProfile
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Điểm cần luyện thêm</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {profile.weakKnowledgePoints.map((knowledgePoint) => (
-              <Badge key={knowledgePoint} variant="taxonomy1">
+              <Badge key={knowledgePoint} variant="outline" className="border-violet-200 bg-violet-50 text-violet-700">
                 {knowledgePoint}
               </Badge>
             ))}
@@ -621,33 +621,33 @@ export function StudentPlacementTestPage() {
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="bg-muted p-6">
+      <section className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
+        <div className="bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Placement test</p>
-              <h1 className="mt-2 text-2xl font-bold text-foreground">Bài kiểm tra đầu vào</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Placement test</p>
+              <h1 className="mt-2 text-2xl font-bold text-gray-900">Bài kiểm tra đầu vào</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-gray-600">
                 {attempt.formatVersion >= 2
                   ? `Bài kiểm tra gồm ${questionCount} câu hỏi thuộc 4 kỹ năng, tối đa ${durationMinutes ?? 45} phút. Kết quả là ước tính năng lực, không phải chứng nhận CEFR.`
                   : `Hoàn thành ${questionCount} câu hỏi để AI phân tích năng lực hiện tại và đề xuất khóa học phù hợp nhất.`}
               </p>
             </div>
-            <div className="rounded-2xl bg-card px-5 py-4 text-center shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Thời gian còn lại</p>
-              <p className={`mt-1 text-2xl font-bold ${timerExpired ? 'text-destructive' : 'text-foreground'}`}>{formatDuration(remainingSeconds)}</p>
+            <div className="rounded-2xl bg-white px-5 py-4 text-center shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Thời gian còn lại</p>
+              <p className={`mt-1 text-2xl font-bold ${timerExpired ? 'text-red-700' : 'text-violet-800'}`}>{formatDuration(remainingSeconds)}</p>
             </div>
           </div>
 
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-              <span className="font-medium text-foreground">Tiến độ trả lời</span>
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-gray-700">Tiến độ trả lời</span>
+              <span className="font-semibold text-gray-900">
                 {answeredCount}/{questionCount}
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
-              <div className="h-full rounded-full bg-primary" style={{ width: `${progressPercent}%` }} />
+            <div className="h-2 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
+              <div className="h-full rounded-full bg-indigo-600" style={{ width: `${progressPercent}%` }} />
             </div>
           </div>
         </div>
@@ -665,9 +665,9 @@ export function StudentPlacementTestPage() {
       ) : null}
 
       {questionCount === 0 ? (
-        <section className="rounded-2xl border border-dashed border-border bg-card p-8 text-center shadow-sm">
-          <p className="text-sm text-muted-foreground">Bài kiểm tra hiện chưa có câu hỏi.</p>
-          <Link className="mt-4 inline-flex items-center justify-center rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground" to="/student">
+        <section className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm text-gray-600">Bài kiểm tra hiện chưa có câu hỏi.</p>
+          <Link className="mt-4 inline-flex items-center justify-center rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-800" to="/student">
             Quay lại dashboard
           </Link>
         </section>
@@ -677,9 +677,9 @@ export function StudentPlacementTestPage() {
             const levelRange = getLevelRange(group.questions)
             return (
               <section key={group.skill} className="space-y-4">
-                <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-                  <h2 className="text-xl font-semibold text-foreground">{getSkillLabel(group.skill)}</h2>
-                  <p className="text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-end justify-between gap-2 border-b border-gray-200 pb-3">
+                  <h2 className="text-xl font-semibold text-gray-900">{getSkillLabel(group.skill)}</h2>
+                  <p className="text-sm text-gray-600">
                     {group.questions.length} câu{levelRange ? ` · CEFR ${levelRange}` : ''}
                   </p>
                 </div>
@@ -693,7 +693,7 @@ export function StudentPlacementTestPage() {
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link className="inline-flex items-center justify-center rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80" to="/student">
+        <Link className="inline-flex items-center justify-center rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-300" to="/student">
           Quay lại dashboard
         </Link>
         <div className="flex flex-col items-end gap-2">

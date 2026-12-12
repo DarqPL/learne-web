@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AdminLayout } from './AdminLayout'
-import { ThemeProvider } from '../lib/theme/ThemeProvider'
 
 vi.mock('../lib/auth/auth-context', () => ({
   useAuth: () => ({ user: { fullName: 'Admin', role: 'ADMIN' }, logout: vi.fn() }),
@@ -11,19 +10,18 @@ vi.mock('../lib/auth/auth-context', () => ({
 describe('AdminLayout', () => {
   it('renders teacher-style sidebar nav and full-width outlet without constrained container', () => {
     render(
-      <ThemeProvider><MemoryRouter initialEntries={['/admin']}>
+      <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<div>Admin outlet</div>} />
           </Route>
         </Routes>
-      </MemoryRouter></ThemeProvider>,
+      </MemoryRouter>,
     )
 
     const nav = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
     expect(nav).toBeInTheDocument()
     expect(screen.getByText('Tổng quan')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Tổng quan/ })).toHaveClass('bg-primary', 'text-primary-foreground')
     expect(screen.getByText('Dashboard hệ thống')).toBeInTheDocument()
     expect(screen.getByText('Quản lý học sinh')).toBeInTheDocument()
     expect(screen.getByText('Khóa, mở khóa tài khoản')).toBeInTheDocument()
@@ -35,8 +33,8 @@ describe('AdminLayout', () => {
 
     const aside = nav.closest('aside')
     expect(aside?.className).toContain('rounded-3xl')
-    expect(aside?.className).toContain('border-border')
-    expect(aside?.className).toContain('bg-card')
+    expect(aside?.className).toContain('border-indigo-100')
+    expect(aside?.className).toContain('bg-white/95')
 
     expect(screen.getByText('Admin outlet')).toBeInTheDocument()
     expect(screen.getByText('Admin outlet').closest('main')).not.toHaveClass('max-w-6xl')

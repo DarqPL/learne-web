@@ -48,49 +48,49 @@ const quickActions = [
       "Tìm khóa học đã duyệt theo trình độ và kỹ năng cần cải thiện.",
     to: "/student/courses",
     icon: BookOpen,
-    className: "border-info/30 bg-info-background text-info-foreground",
+    className: "border-sky-100 bg-sky-50 text-sky-700",
   },
   {
     title: "Khóa đã đăng ký",
     description: "Tiếp tục bài học, theo dõi lesson và tiến độ hoàn thành.",
     to: "/student/enrollments",
     icon: GraduationCap,
-    className: "border-success/30 bg-success-background text-success-foreground",
+    className: "border-emerald-100 bg-emerald-50 text-emerald-700",
   },
   {
     title: "Ôn tập lỗi sai",
     description: "Làm lại các câu đã sai để củng cố kiến thức.",
     to: "/student/mistake-review",
     icon: RotateCcw,
-    className: "border-destructive/30 bg-destructive/10 text-destructive",
+    className: "border-rose-100 bg-rose-50 text-rose-700",
   },
   {
     title: "Lộ trình học",
     description: "Xem hành trình học cá nhân và các bước nên ưu tiên.",
     to: "/student/learning-path",
     icon: MapIcon,
-    className: "border-border bg-muted text-foreground",
+    className: "border-violet-100 bg-violet-50 text-violet-700",
   },
   {
     title: "AI đề xuất khóa học",
     description: "Dùng kết quả đầu vào để đề xuất khóa học phù hợp.",
     to: "/student/course-recommendations",
     icon: Sparkles,
-    className: "border-primary/30 bg-accent text-accent-foreground",
+    className: "border-indigo-100 bg-indigo-50 text-indigo-700",
   },
   {
     title: "Kiểm tra ngữ pháp AI",
     description: "Dán đoạn văn tiếng Anh để AI highlight lỗi và gợi ý sửa.",
     to: "/student/grammar-check",
     icon: FileCheck2,
-    className: "border-warning/30 bg-warning-background text-warning-foreground",
+    className: "border-amber-100 bg-amber-50 text-amber-700",
   },
   {
     title: "AI Tutor",
     description: "Luyện hội thoại, roleplay và writing cùng gia sư AI.",
     to: "/student/ai-tutor",
     icon: Bot,
-    className: "border-border bg-muted text-foreground",
+    className: "border-fuchsia-100 bg-fuchsia-50 text-fuchsia-700",
   },
 ];
 
@@ -207,21 +207,21 @@ export function StudentDashboardPage() {
       value: stats ? formatNumber(stats.totalXp) : "--",
       description: "Điểm kinh nghiệm đã tích lũy",
       icon: Zap,
-      className: "border-warning/30 bg-warning-background text-warning-foreground",
+      className: "border-amber-100 bg-amber-50 text-amber-700",
     },
     {
       label: "Streak hiện tại",
       value: stats ? `${formatNumber(stats.currentStreakDays)} ngày` : "--",
       description: "Số ngày học liên tiếp",
       icon: Sparkles,
-      className: "border-info/30 bg-info-background text-info-foreground",
+      className: "border-orange-100 bg-orange-50 text-orange-700",
     },
     {
       label: "Streak dài nhất",
       value: stats ? `${formatNumber(stats.longestStreakDays)} ngày` : "--",
       description: "Kỷ lục duy trì thói quen",
       icon: Trophy,
-      className: "border-border bg-muted text-foreground",
+      className: "border-violet-100 bg-violet-50 text-violet-700",
     },
     {
       label: "Bài học hoàn thành",
@@ -232,7 +232,7 @@ export function StudentDashboardPage() {
         ? `${formatNumber(enrollmentSummary.activeEnrollments)} khóa đang học / ${formatNumber(enrollmentSummary.totalEnrollments)} khóa đã đăng ký`
         : "Theo dõi tiến độ học tập",
       icon: CheckCircle2,
-      className: "border-success/30 bg-success-background text-success-foreground",
+      className: "border-emerald-100 bg-emerald-50 text-emerald-700",
     },
   ];
 
@@ -241,7 +241,7 @@ export function StudentDashboardPage() {
       <section className="overflow-hidden rounded-[2rem] border border-indigo-100 bg-gradient-to-br from-indigo-600 via-violet-600 to-sky-500 text-white shadow-xl shadow-indigo-200">
         <div className="relative p-6 sm:p-8">
           <div className="relative max-w-3xl space-y-5">
-        <Badge className="border-white/20 bg-card/15 text-white hover:bg-card/15">
+            <Badge className="border-white/20 bg-white/15 text-white hover:bg-white/15">
               <GraduationCap className="size-3.5" aria-hidden="true" /> AI
               Learning Hub
             </Badge>
@@ -255,7 +255,10 @@ export function StudentDashboardPage() {
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild className="bg-card text-primary hover:bg-muted">
+              <Button
+                asChild
+                className="bg-white text-indigo-700 hover:bg-indigo-50"
+              >
                 <Link to="/student/enrollments">
                   <PlayCircle className="size-4" aria-hidden="true" /> Tiếp tục
                   học
@@ -264,7 +267,7 @@ export function StudentDashboardPage() {
               <Button
                 asChild
                 variant="outline"
-                className="border-white/40 bg-card/10 text-white hover:bg-card/20 hover:text-white"
+                className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               >
                 <Link to="/student/ai-tutor">
                   <Bot className="size-4" aria-hidden="true" /> Mở AI Tutor
@@ -287,11 +290,11 @@ export function StudentDashboardPage() {
             const Icon = item.icon;
 
             return (
-              <Card key={item.label} className="border-border bg-card">
+              <Card key={item.label} className="border-slate-200 bg-white">
                 <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-2">
                   <div>
                     <CardDescription>{item.label}</CardDescription>
-                    <CardTitle className="mt-2 text-2xl text-foreground">
+                    <CardTitle className="mt-2 text-2xl text-slate-950">
                       {loadingDashboard ? "..." : item.value}
                     </CardTitle>
                   </div>
@@ -302,7 +305,7 @@ export function StudentDashboardPage() {
                   </span>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground">{item.description}</p>
+                  <p className="text-sm text-slate-600">{item.description}</p>
                 </CardContent>
               </Card>
             );
@@ -310,9 +313,9 @@ export function StudentDashboardPage() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-          <Card className="border-border bg-card">
+          <Card className="border-slate-200 bg-white">
             <CardHeader>
-              <CardTitle className="text-lg text-foreground">
+              <CardTitle className="text-lg text-slate-950">
                 Tiến độ đăng ký
               </CardTitle>
               <CardDescription>
@@ -320,25 +323,25 @@ export function StudentDashboardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-              <div className="rounded-2xl bg-muted p-4">
-                <p className="text-xs font-medium text-muted-foreground">Tổng đăng ký</p>
-                <p className="mt-2 text-2xl font-bold text-foreground">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-xs font-medium text-slate-500">Tổng đăng ký</p>
+                <p className="mt-2 text-2xl font-bold text-slate-950">
                   {enrollmentSummary
                     ? formatNumber(enrollmentSummary.totalEnrollments)
                     : "--"}
                 </p>
               </div>
-              <div className="rounded-2xl bg-info-background p-4">
-                <p className="text-xs font-medium text-info">Đang học</p>
-                <p className="mt-2 text-2xl font-bold text-info-foreground">
+              <div className="rounded-2xl bg-indigo-50 p-4">
+                <p className="text-xs font-medium text-indigo-600">Đang học</p>
+                <p className="mt-2 text-2xl font-bold text-indigo-800">
                   {enrollmentSummary
                     ? formatNumber(enrollmentSummary.activeEnrollments)
                     : "--"}
                 </p>
               </div>
-              <div className="rounded-2xl bg-success-background p-4">
-                <p className="text-xs font-medium text-success">Đã hoàn thành</p>
-                <p className="mt-2 text-2xl font-bold text-success-foreground">
+              <div className="rounded-2xl bg-emerald-50 p-4">
+                <p className="text-xs font-medium text-emerald-600">Đã hoàn thành</p>
+                <p className="mt-2 text-2xl font-bold text-emerald-800">
                   {enrollmentSummary
                     ? formatNumber(enrollmentSummary.completedLessons)
                     : "--"}
@@ -347,17 +350,17 @@ export function StudentDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-border bg-card">
+          <Card className="border-slate-200 bg-white">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg text-foreground">
-                <Trophy className="size-5 text-warning" aria-hidden="true" />
+              <CardTitle className="flex items-center gap-2 text-lg text-slate-950">
+                <Trophy className="size-5 text-amber-500" aria-hidden="true" />
                 Bảng xếp hạng học viên
               </CardTitle>
               <CardDescription>Top học viên theo XP và streak.</CardDescription>
             </CardHeader>
             <CardContent>
               {loadingDashboard ? (
-                <div className="flex items-center gap-3 rounded-2xl bg-muted p-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   Đang tải bảng xếp hạng...
                 </div>
@@ -366,26 +369,26 @@ export function StudentDashboardPage() {
                   {dashboard.leaderboard.map((student, index) => (
                     <div
                       key={student.userId}
-                      className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted p-4"
+                      className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-4"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-sm font-bold text-primary shadow-sm">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-indigo-700 shadow-sm">
                           {index + 1}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-foreground">
+                          <p className="truncate font-semibold text-slate-950">
                             {student.fullName}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-slate-500">
                             Streak {formatNumber(student.currentStreakDays)} ngày
                           </p>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="font-bold text-warning">
+                        <p className="font-bold text-amber-600">
                           {formatNumber(student.totalXp)} XP
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-slate-500">
                           Kỷ lục {formatNumber(student.longestStreakDays)} ngày
                         </p>
                       </div>
@@ -393,7 +396,7 @@ export function StudentDashboardPage() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-dashed border-border bg-muted p-5 text-sm text-muted-foreground">
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
                   Chưa có dữ liệu xếp hạng
                 </div>
               )}
@@ -413,9 +416,9 @@ export function StudentDashboardPage() {
             <Link
               key={action.to}
               to={action.to}
-              className="group rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              <Card className="h-full border-border bg-card transition-all group-hover:-translate-y-0.5 group-hover:border-ring/50 group-hover:shadow-lg">
+              <Card className="h-full border-slate-200 bg-white transition-all group-hover:-translate-y-0.5 group-hover:border-indigo-200 group-hover:shadow-lg group-hover:shadow-indigo-100">
                 <CardHeader className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <span
@@ -425,10 +428,10 @@ export function StudentDashboardPage() {
                     </span>
                   </div>
                   <div>
-                    <CardTitle className="flex items-center justify-between gap-3 text-lg leading-6 text-foreground">
+                    <CardTitle className="flex items-center justify-between gap-3 text-lg leading-6 text-slate-950">
                       <span>{action.title}</span>
                       <ArrowRight
-                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                        className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-indigo-600"
                         aria-hidden="true"
                       />
                     </CardTitle>
@@ -444,15 +447,15 @@ export function StudentDashboardPage() {
       </section>
 
       <section
-        className="rounded-3xl border border-border bg-card p-5 shadow-sm"
+        className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
         aria-label="Luồng học tập"
       >
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">
+            <h2 className="text-xl font-semibold text-slate-950">
               Hành trình học trên LearnE
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-slate-600">
               Các bước học được gom thành một luồng rõ ràng cho học viên.
             </p>
           </div>
@@ -464,18 +467,18 @@ export function StudentDashboardPage() {
             return (
               <div
                 key={step.label}
-                className="relative rounded-2xl border border-border bg-muted p-4"
+                className="relative rounded-2xl border border-slate-100 bg-slate-50 p-4"
               >
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-2xl bg-card text-primary shadow-sm">
+                  <span className="flex size-10 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-sm">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  <span className="text-xs font-semibold text-muted-foreground">
+                  <span className="text-xs font-semibold text-slate-400">
                     0{index + 1}
                   </span>
                 </div>
-                <h3 className="font-semibold text-foreground">{step.label}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h3 className="font-semibold text-slate-950">{step.label}</h3>
+                <p className="mt-1 text-sm text-slate-600">
                   {step.description}
                 </p>
               </div>
@@ -484,17 +487,17 @@ export function StudentDashboardPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-        <div className="border-b border-border bg-muted p-6">
+      <section className="overflow-hidden rounded-3xl border border-indigo-100 bg-white shadow-sm">
+        <div className="border-b border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <Badge variant="info">
+              <Badge className="border-indigo-100 bg-indigo-100 text-indigo-700 hover:bg-indigo-100">
                 <Sparkles className="size-3.5" aria-hidden="true" /> AI đề xuất
               </Badge>
-              <h2 className="mt-3 text-xl font-semibold text-foreground">
+              <h2 className="mt-3 text-xl font-semibold text-slate-950">
                 Khóa học phù hợp với bạn
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
                 Bài kiểm tra đầu vào và lịch sử học giúp AI xác định điểm cần
                 cải thiện, sau đó đề xuất khóa học nên bắt đầu trước.
               </p>
@@ -502,7 +505,7 @@ export function StudentDashboardPage() {
             <Button
               asChild
               variant="outline"
-              className="border-border"
+              className="border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-700"
             >
               <Link to="/student/course-recommendations">
                 Xem AI đề xuất{" "}
@@ -520,32 +523,35 @@ export function StudentDashboardPage() {
           ) : null}
 
           {loadingAiCard ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-info/30 bg-info-background p-5 text-sm text-info-foreground">
+            <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-sm text-indigo-700">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />{" "}
               Đang kiểm tra dữ liệu cá nhân hóa...
             </div>
           ) : shouldTakePlacement ? (
-            <div className="rounded-3xl border border-dashed border-border bg-muted p-6">
+            <div className="rounded-3xl border border-dashed border-indigo-200 bg-indigo-50/50 p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="max-w-2xl">
-                  <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-card text-primary shadow-sm">
+                  <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-sm">
                     <Target className="size-6" aria-hidden="true" />
                   </div>
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-lg font-semibold text-slate-950">
                     Bắt đầu bằng bài kiểm tra đầu vào
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
                     Hoàn thành 72 câu hỏi để AI hiểu trình độ hiện tại, điểm
                     mạnh và điểm cần cải thiện trước khi đề xuất khóa học.
                   </p>
                   {placementStatus?.reason ? (
-                    <p className="mt-3 text-xs font-medium text-muted-foreground">
+                    <p className="mt-3 text-xs font-medium text-indigo-700">
                       {placementStatus.reason}
                     </p>
                   ) : null}
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                  <Button asChild>
+                  <Button
+                    asChild
+                    className="bg-indigo-600 text-white hover:bg-indigo-700"
+                  >
                     <Link to="/student/placement-test">
                       Làm bài kiểm tra đầu vào
                     </Link>
@@ -562,34 +568,38 @@ export function StudentDashboardPage() {
               </div>
             </div>
           ) : recommendationCount > 0 ? (
-            <div className="rounded-3xl border border-success/30 bg-success-background p-6">
+            <div className="rounded-3xl border border-violet-100 bg-violet-50/60 p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="max-w-2xl">
                   <Badge
-                    variant="success"
+                    variant="outline"
+                    className="border-violet-200 bg-white text-violet-700"
                   >
                     <CheckCircle2 className="size-3.5" aria-hidden="true" /> AI
                     match sẵn sàng
                   </Badge>
-                  <h3 className="mt-3 text-lg font-semibold text-foreground">
+                  <h3 className="mt-3 text-lg font-semibold text-slate-950">
                     Khóa học AI đề xuất đã sẵn sàng
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
                     {recommendations?.weaknesses.length
                       ? `AI phát hiện bạn nên tập trung: ${recommendations.weaknesses.join(", ")}.`
                       : "AI đã phân tích dữ liệu hiện có để đề xuất khóa học phù hợp."}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-card px-5 py-4 text-center shadow-sm">
-                  <p className="text-xs font-medium text-success">Đề xuất</p>
-                  <p className="text-3xl font-bold text-success-foreground">
+                <div className="rounded-2xl bg-white px-5 py-4 text-center shadow-sm">
+                  <p className="text-xs font-medium text-violet-600">Đề xuất</p>
+                  <p className="text-3xl font-bold text-violet-800">
                     {recommendationCount}
                   </p>
-                  <p className="text-xs text-muted-foreground">khóa học</p>
+                  <p className="text-xs text-slate-500">khóa học</p>
                 </div>
               </div>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Button asChild>
+                <Button
+                  asChild
+                  className="bg-indigo-600 text-white hover:bg-indigo-700"
+                >
                   <Link to="/student/course-recommendations">
                     Xem khóa học AI đề xuất
                   </Link>
@@ -600,20 +610,23 @@ export function StudentDashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-3xl border border-dashed border-border bg-muted p-6">
+            <div className="rounded-3xl border border-dashed border-indigo-200 bg-slate-50 p-6">
               <Sparkles
-                className="mb-3 size-8 text-primary"
+                className="mb-3 size-8 text-indigo-500"
                 aria-hidden="true"
               />
-              <h3 className="text-lg font-semibold text-foreground">
+              <h3 className="text-lg font-semibold text-slate-950">
                 Chưa có khóa học AI đề xuất
               </h3>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
                 Bạn có thể mở trang đề xuất để tạo danh sách khóa học cá nhân
                 hóa, hoặc khám phá toàn bộ khóa học đã duyệt.
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Button asChild>
+                <Button
+                  asChild
+                  className="bg-indigo-600 text-white hover:bg-indigo-700"
+                >
                   <Link to="/student/course-recommendations">
                     Xem AI đề xuất
                   </Link>
