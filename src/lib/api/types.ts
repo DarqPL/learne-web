@@ -79,10 +79,39 @@ export interface OrderResponse {
   couponId: number | null
   paymentProvider: PaymentProvider
   paymentReference: string | null
+  upgradeNow: boolean
   paidAt: string | null
   expiresAt: string
   items: OrderItemResponse[]
   paymentInstructions: PaymentInstructionResponse | null
+}
+
+export interface StudentPlan {
+  planCode: PlanCode
+  name: string
+  priceVnd: number
+}
+
+export interface ActivePlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface UpcomingPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface EarlyUpgradeOffer {
+  subscriptionId: number
+  targetPlanCode: PlanCode
+  targetStartsAt: string
+  targetEndsAt: string
+  currentPlanEndsAt: string
+  newStartsAt: string
+  newEndsAt: string
 }
 
 export interface SubscriptionSummaryResponse {
@@ -92,6 +121,11 @@ export interface SubscriptionSummaryResponse {
   startsAt: string | null
   endsAt: string | null
   proPlusEligible: boolean
+  activePlans: ActivePlan[]
+  upcomingPlans: UpcomingPlan[]
+  timelineEnd: string | null
+  canUpgradeVipToProOnCheckout: boolean
+  upgradeOffer: EarlyUpgradeOffer | null
 }
 
 export interface VipCourseSelection {
@@ -1130,6 +1164,10 @@ export interface AdminStudentSummary {
   lastActivityDate: string | null
   enrollmentCount: number
   completedLessonCount: number
+  planCode: PlanCode | null
+  planEndsAt: string | null
+  nextPlanCode: PlanCode | null
+  nextPlanStartsAt: string | null
 }
 
 export interface AdminStudentDetail {
@@ -1166,6 +1204,10 @@ export interface AdminStudentDetail {
     practiceType: AiTutorPracticeType
     updatedAt: string | null
   }>
+  proPlusEligible: boolean
+  currentPlan: AdminStudentCurrentPlan | null
+  nextPlan: AdminUpcomingPlan | null
+  subscriptions: AdminStudentSubscription[]
 }
 
 export type CouponDiscountType = 'PERCENT' | 'FIXED_AMOUNT'
@@ -1296,4 +1338,85 @@ export interface MistakeReviewSessionResponse {
   questions: MistakeReviewQuestion[]
   scorePercent: number | null
   answers: MistakeReviewAnswerResult[]
+}
+
+export type SubscriptionSource = 'PURCHASE' | 'ADMIN_GRANT'
+
+export interface AdminPlanCatalogItem {
+  planCode: PlanCode
+  name: string
+  priceVnd: number
+  updatedAt: string | null
+  updatedByName: string | null
+}
+
+export interface PlanPriceHistory {
+  id: number
+  planCode: PlanCode
+  oldPriceVnd: number
+  newPriceVnd: number
+  reason: string
+  changedByName: string | null
+  changedAt: string | null
+}
+
+export interface AdminStudentCurrentPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+  source: SubscriptionSource
+}
+
+export interface AdminUpcomingPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface AdminPlanAssignmentPreview {
+  timelineToken: string
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+  currentPlanCode: PlanCode | null
+  currentPlanEndsAt: string | null
+  upcomingPlans: AdminUpcomingPlan[]
+  pendingSamePlanOrderCount: number
+}
+
+export interface AdminPlanAssignmentPreviewRequest {
+  planCode: PlanCode
+  durationDays: number
+}
+
+export interface AdminPlanAssignmentRequest {
+  planCode: PlanCode
+  durationDays: number
+  reason: string
+  timelineToken: string
+}
+
+export interface AdminStudentSubscription {
+  id: number
+  planCode: PlanCode
+  source: SubscriptionSource
+  state: string
+  startsAt: string
+  endsAt: string
+  orderPublicId: string | null
+  grantedByName: string | null
+  grantReason: string | null
+  cancelledByName: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+  originalStartsAt: string | null
+  originalEndsAt: string | null
+  activatedEarlyAt: string | null
+  activatedEarlyByName: string | null
+}
+
+export interface AdminStudentPlanHistory {
+  currentPlan: AdminStudentCurrentPlan | null
+  nextPlan: AdminUpcomingPlan | null
+  subscriptions: AdminStudentSubscription[]
 }

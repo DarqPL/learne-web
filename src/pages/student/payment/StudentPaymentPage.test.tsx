@@ -27,6 +27,7 @@ function makeOrder(overrides: Partial<OrderResponse> = {}): OrderResponse {
     couponId: null,
     paymentProvider: 'SEPAY',
     paymentReference: 'LEPAYMENT42',
+    upgradeNow: false,
     paidAt: null,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
     items: [
@@ -164,6 +165,42 @@ describe('StudentPaymentPage', () => {
     expect(await screen.findByText(/giá gốc/i)).toBeInTheDocument()
     expect(screen.getAllByText(/giảm giá/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/cần chuyển khoản/i)).toBeInTheDocument()
+  })
+
+  it('shows the early-upgrade warning when the order activates PRO on payment', async () => {
+    mockedGetStudentOrder.mockResolvedValue(
+      apiOrder(
+        makeOrder({
+          upgradeNow: true,
+          items: [
+            {
+              id: 8,
+              productType: 'PLAN',
+              courseId: null,
+              planCode: 'PRO',
+              itemNameSnapshot: 'Gói PRO tháng',
+              unitAmountVnd: 500000,
+              quantity: 1,
+              totalAmountVnd: 500000,
+            },
+          ],
+        }),
+      ),
+    )
+
+    renderPaymentPage()
+
+    expect(await screen.findByText(/PRO sẽ được kích hoạt ngay khi thanh toán/i)).toBeInTheDocument()
+    expect(screen.getByText(/phần VIP còn lại sẽ bị hủy và không được hoàn tiền/i)).toBeInTheDocument()
+  })
+
+  it('does not show the early-upgrade warning for a normal order', async () => {
+    mockedGetStudentOrder.mockResolvedValue(apiOrder(makeOrder({ upgradeNow: false })))
+
+    renderPaymentPage()
+
+    expect(await screen.findByText('Chờ chuyển khoản')).toBeInTheDocument()
+    expect(screen.queryByText(/PRO sẽ được kích hoạt ngay khi thanh toán/i)).not.toBeInTheDocument()
   })
 
   it("navigates plan orders to the subscription page on 'Tiếp tục'", async () => {

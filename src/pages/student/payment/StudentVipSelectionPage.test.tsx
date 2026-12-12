@@ -34,6 +34,11 @@ function makeSubscription(overrides: Partial<SubscriptionSummaryResponse> = {}):
     startsAt: '2026-12-01T00:00:00Z',
     endsAt: '2027-01-01T00:00:00Z',
     proPlusEligible: false,
+    activePlans: [],
+    upcomingPlans: [],
+    timelineEnd: null,
+    canUpgradeVipToProOnCheckout: false,
+    upgradeOffer: null,
     ...overrides,
   }
 }

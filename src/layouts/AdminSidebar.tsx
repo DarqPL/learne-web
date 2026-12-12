@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { GraduationCap, LayoutDashboard, ShieldCheck, Ticket, UsersRound } from 'lucide-react'
+import { BadgeDollarSign, GraduationCap, LayoutDashboard, ShieldCheck, Ticket, UsersRound } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 type AdminNavItem = {
@@ -16,6 +16,7 @@ const tabs: AdminNavItem[] = [
   { label: 'Quản lý giảng viên', to: '/admin/teachers', end: false, icon: GraduationCap, description: 'Tạo, khóa tài khoản' },
   { label: 'Kiểm duyệt nội dung', to: '/admin/reviews', end: false, icon: ShieldCheck, description: 'Duyệt khóa học' },
   { label: 'Mã giảm giá', to: '/admin/coupons', end: false, icon: Ticket, description: 'Mã giảm, khuyến mãi' },
+  { label: 'Gói học', to: '/admin/plans', end: false, icon: BadgeDollarSign, description: 'Giá và lịch sử gói' },
 ]
 
 export function AdminSidebar() {
