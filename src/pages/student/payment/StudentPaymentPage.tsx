@@ -218,6 +218,16 @@ export function StudentPaymentPage() {
         </Alert>
       ) : null}
 
+      {order.upgradeNow && order.status === 'PENDING_PAYMENT' ? (
+        <Alert className="border-red-200 bg-red-50 text-red-800">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>Kích hoạt PRO ngay khi thanh toán</AlertTitle>
+          <AlertDescription className="text-red-700">
+            PRO sẽ được kích hoạt ngay khi thanh toán thành công. Phần VIP còn lại sẽ bị hủy và không được hoàn tiền.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {isPaid ? (
         <Card className="border-emerald-100 bg-emerald-50/60">
           <CardContent className="space-y-4">

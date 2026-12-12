@@ -63,6 +63,7 @@ function makeOrder(overrides: Partial<OrderResponse> = {}): OrderResponse {
     couponId: null,
     paymentProvider: 'SEPAY',
     paymentReference: 'LEPAYMENT42',
+    upgradeNow: false,
     paidAt: null,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
     items: [],

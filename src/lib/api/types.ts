@@ -79,10 +79,39 @@ export interface OrderResponse {
   couponId: number | null
   paymentProvider: PaymentProvider
   paymentReference: string | null
+  upgradeNow: boolean
   paidAt: string | null
   expiresAt: string
   items: OrderItemResponse[]
   paymentInstructions: PaymentInstructionResponse | null
+}
+
+export interface StudentPlan {
+  planCode: PlanCode
+  name: string
+  priceVnd: number
+}
+
+export interface ActivePlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface UpcomingPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface EarlyUpgradeOffer {
+  subscriptionId: number
+  targetPlanCode: PlanCode
+  targetStartsAt: string
+  targetEndsAt: string
+  currentPlanEndsAt: string
+  newStartsAt: string
+  newEndsAt: string
 }
 
 export interface SubscriptionSummaryResponse {
@@ -92,6 +121,11 @@ export interface SubscriptionSummaryResponse {
   startsAt: string | null
   endsAt: string | null
   proPlusEligible: boolean
+  activePlans: ActivePlan[]
+  upcomingPlans: UpcomingPlan[]
+  timelineEnd: string | null
+  canUpgradeVipToProOnCheckout: boolean
+  upgradeOffer: EarlyUpgradeOffer | null
 }
 
 export interface VipCourseSelection {

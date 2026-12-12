@@ -1,22 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Crown, FileQuestion, Gem, Sparkles } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { CheckCircle2, Crown, FileQuestion, Gem, Sparkles, TriangleAlert } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, AlertDescription, AlertTitle } from '../../../components/shadcn/ui/alert'
 import { Badge } from '../../../components/shadcn/ui/badge'
 import { Button } from '../../../components/shadcn/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/shadcn/ui/card'
+import { Checkbox } from '../../../components/shadcn/ui/checkbox'
 import { Field, FieldLabel } from '../../../components/shadcn/ui/field'
 import { Input } from '../../../components/shadcn/ui/input'
+import { Label } from '../../../components/shadcn/ui/label'
 import { Skeleton } from '../../../components/shadcn/ui/skeleton'
 import { getApiErrorMessage } from '../../../lib/api/client'
-import { checkoutPlan, getStudentSubscription } from '../../../lib/api/studentMonetizationApi'
-import type { PlanCode, SubscriptionSummaryResponse } from '../../../lib/api/types'
+import {
+  checkoutPlan,
+  getStudentPlans,
+  getStudentSubscription,
+  type CheckoutPlanRequest,
+} from '../../../lib/api/studentMonetizationApi'
+import type { PlanCode, StudentPlan, SubscriptionSummaryResponse } from '../../../lib/api/types'
 import { formatVnd } from './paymentUtils'
+import { StudentPlanUpgradeOffer } from './StudentPlanUpgradeOffer'
 
 const plans: Array<{
   code: PlanCode
   name: string
-  priceVnd: number
   description: string
   features: string[]
   icon: typeof Crown
@@ -24,7 +31,6 @@ const plans: Array<{
   {
     code: 'VIP',
     name: 'VIP',
-    priceVnd: 200000,
     description: 'Mở khóa khóa học trả phí theo hạn mức trình độ, hiệu lực 30 ngày.',
     features: [
       'A2: chọn tối đa 2 khóa trả phí',
@@ -37,7 +43,6 @@ const plans: Array<{
   {
     code: 'PRO',
     name: 'PRO',
-    priceVnd: 500000,
     description: 'Mở khóa toàn bộ khóa học trả phí đã duyệt trong 30 ngày.',
     features: [
       'Truy cập mọi khóa học trả phí đã duyệt',
@@ -50,7 +55,6 @@ const plans: Array<{
   {
     code: 'PRO_PLUS',
     name: 'Pro+',
-    priceVnd: 350000,
     description: 'Gói ưu đãi dành riêng cho học viên do giảng viên tạo, quyền lợi như PRO.',
     features: [
       'Quyền truy cập khóa học như PRO',
@@ -62,13 +66,27 @@ const plans: Array<{
   },
 ]
 
+function formatPlanDate(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date)
+}
+
 export function StudentSubscriptionPlansPage() {
   const navigate = useNavigate()
   const [checkoutPlanCode, setCheckoutPlanCode] = useState<PlanCode | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
+  const [catalogError, setCatalogError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
+  const [catalog, setCatalog] = useState<StudentPlan[] | null>(null)
   const [subscription, setSubscription] = useState<SubscriptionSummaryResponse | null>(null)
   const [subscriptionLoading, setSubscriptionLoading] = useState(true)
+  const [upgradeNow, setUpgradeNow] = useState(false)
   const [planCouponCodes, setPlanCouponCodes] = useState<Record<PlanCode, string>>({ VIP: '', PRO: '', PRO_PLUS: '' })
   const mountedRef = useRef(true)
   const requestSeq = useRef(0)
@@ -84,24 +102,53 @@ export function StudentSubscriptionPlansPage() {
     let cancelled = false
     void (async () => {
       setSubscriptionLoading(true)
-      try {
-        const response = await getStudentSubscription()
-        if (cancelled) return
-        setSubscription(response.data)
-      } catch (err) {
-        if (!cancelled) setError(getApiErrorMessage(err, 'Không thể tải gói đang hoạt động.'))
-      } finally {
-        if (!cancelled) setSubscriptionLoading(false)
+      const [catalogResult, summaryResult] = await Promise.allSettled([getStudentPlans(), getStudentSubscription()])
+      if (cancelled) return
+
+      if (catalogResult.status === 'fulfilled') {
+        setCatalog(catalogResult.value.data)
+        setCatalogError(null)
+      } else {
+        setCatalog(null)
+        setCatalogError(getApiErrorMessage(catalogResult.reason, 'Không thể tải giá gói học.'))
       }
+
+      if (summaryResult.status === 'fulfilled') {
+        setSubscription(summaryResult.value.data)
+        setSummaryError(null)
+      } else {
+        setSummaryError(getApiErrorMessage(summaryResult.reason, 'Không thể tải gói đang hoạt động.'))
+      }
+
+      setSubscriptionLoading(false)
     })()
     return () => {
       cancelled = true
     }
   }, [])
 
+  const refreshSummary = useCallback(async () => {
+    try {
+      const response = await getStudentSubscription()
+      if (!mountedRef.current) return
+      setSubscription(response.data)
+      setSummaryError(null)
+    } catch (err) {
+      if (!mountedRef.current) return
+      setSummaryError(getApiErrorMessage(err, 'Không thể tải gói đang hoạt động.'))
+    }
+  }, [])
+
+  const catalogReady = catalog !== null && catalogError === null
+  const activePlanCodes = new Set((subscription?.activePlans ?? []).map((item) => item.planCode))
+  const upcomingPlansByCode = new Map((subscription?.upcomingPlans ?? []).map((item) => [item.planCode, item]))
+
   async function handleCheckoutPlan(planCode: PlanCode) {
-    if (checkoutPlanCode) return
-    if (subscription?.planCode === planCode) return
+    if (checkoutPlanCode || !catalogReady) return
+    const isActive = activePlanCodes.has(planCode) || subscription?.planCode === planCode
+    const isQueued = upcomingPlansByCode.has(planCode)
+    if (isActive || isQueued) return
+
     const seq = requestSeq.current + 1
     requestSeq.current = seq
     setCheckoutPlanCode(planCode)
@@ -109,7 +156,10 @@ export function StudentSubscriptionPlansPage() {
     setInfo(null)
     try {
       const couponCode = planCouponCodes[planCode].trim()
-      const response = await checkoutPlan(planCode, couponCode ? { couponCode } : {})
+      const request: CheckoutPlanRequest = {}
+      if (couponCode) request.couponCode = couponCode
+      if (planCode === 'PRO' && upgradeNow && subscription?.canUpgradeVipToProOnCheckout) request.upgradeNow = true
+      const response = await checkoutPlan(planCode, request)
       if (!mountedRef.current || requestSeq.current !== seq) return
       const order = response.data
       if (order.status === 'PENDING_PAYMENT' && order.paymentProvider === 'SEPAY') {
@@ -130,6 +180,7 @@ export function StudentSubscriptionPlansPage() {
   }
 
   const visiblePlans = plans.filter((plan) => plan.code !== 'PRO_PLUS' || subscription?.proPlusEligible === true)
+  const priceByCode = new Map((catalog ?? []).map((item) => [item.planCode, item.priceVnd]))
 
   return (
     <div className="space-y-6">
@@ -156,6 +207,22 @@ export function StudentSubscriptionPlansPage() {
           <CheckCircle2 aria-hidden="true" />
           <AlertTitle>Đã kích hoạt</AlertTitle>
           <AlertDescription className="text-emerald-700">{info}</AlertDescription>
+        </Alert>
+      ) : null}
+      {catalogError ? (
+        <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-800">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>Không thể tải giá gói học</AlertTitle>
+          <AlertDescription className="text-red-700">
+            {catalogError} Giá gói học tạm thời không hiển thị và bạn chưa thể tạo đơn. Vui lòng thử lại sau.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {summaryError ? (
+        <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-800">
+          <FileQuestion aria-hidden="true" />
+          <AlertTitle>Không thể tải gói đang hoạt động</AlertTitle>
+          <AlertDescription className="text-red-700">{summaryError}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -189,6 +256,15 @@ export function StudentSubscriptionPlansPage() {
                   <Link to="/student/vip">Quản lý khóa VIP</Link>
                 </Button>
               ) : null}
+              {subscription.upgradeOffer ? (
+                <StudentPlanUpgradeOffer
+                  offer={subscription.upgradeOffer}
+                  onUpgraded={() => {
+                    setInfo('Đã kích hoạt PRO ngay.')
+                    void refreshSummary()
+                  }}
+                />
+              ) : null}
             </CardContent>
           </Card>
         ) : (
@@ -207,8 +283,12 @@ export function StudentSubscriptionPlansPage() {
         {visiblePlans.map((plan) => {
           const Icon = plan.icon
           const loading = checkoutPlanCode === plan.code
-          const isActive = subscription?.planCode === plan.code
-          const couponDisabled = isActive || checkoutPlanCode !== null
+          const isActive = activePlanCodes.has(plan.code) || subscription?.planCode === plan.code
+          const upcomingPlan = upcomingPlansByCode.get(plan.code)
+          const isQueued = !isActive && upcomingPlan !== undefined
+          const priceVnd = priceByCode.get(plan.code)
+          const checkoutDisabled = isActive || isQueued || !catalogReady || (checkoutPlanCode !== null && !loading)
+          const couponDisabled = isActive || isQueued || !catalogReady || checkoutPlanCode !== null
 
           return (
             <Card key={plan.code} className="border-indigo-100 bg-white shadow-sm">
@@ -218,7 +298,9 @@ export function StudentSubscriptionPlansPage() {
                 </div>
                 <CardTitle className="flex items-baseline justify-between gap-3">
                   <span>{plan.name}</span>
-                  <span className="text-xl font-bold text-indigo-700">{formatVnd(plan.priceVnd)}</span>
+                  {catalogReady && priceVnd !== undefined ? (
+                    <span className="text-xl font-bold text-indigo-700">{formatVnd(priceVnd)}</span>
+                  ) : null}
                 </CardTitle>
                 <p className="text-sm leading-6 text-gray-600">{plan.description}</p>
               </CardHeader>
@@ -231,6 +313,24 @@ export function StudentSubscriptionPlansPage() {
                     </li>
                   ))}
                 </ul>
+                {plan.code === 'PRO' && subscription?.canUpgradeVipToProOnCheckout ? (
+                  <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3">
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id="upgrade-vip-to-pro"
+                        checked={upgradeNow}
+                        disabled={couponDisabled}
+                        onCheckedChange={(checked) => setUpgradeNow(checked === true)}
+                      />
+                      <Label htmlFor="upgrade-vip-to-pro" className="text-sm font-semibold leading-5 text-red-800">
+                        Kích hoạt PRO ngay khi thanh toán
+                      </Label>
+                    </div>
+                    <p className="text-xs leading-5 text-red-700">
+                      Gói VIP còn lại sẽ bị hủy và không được hoàn tiền.
+                    </p>
+                  </div>
+                ) : null}
                 <Field>
                   <FieldLabel htmlFor={`coupon-${plan.code}`}>Mã giảm giá cho {plan.name}</FieldLabel>
                   <Input
@@ -245,10 +345,14 @@ export function StudentSubscriptionPlansPage() {
                 <Button
                   className="w-full"
                   loading={loading}
-                  disabled={isActive || (checkoutPlanCode !== null && !loading)}
+                  disabled={checkoutDisabled}
                   onClick={() => void handleCheckoutPlan(plan.code)}
                 >
-                  {isActive ? `Đang dùng ${plan.name}` : `Chọn gói ${plan.name}`}
+                  {isActive
+                    ? `Đang dùng ${plan.name}`
+                    : isQueued && upcomingPlan
+                      ? `Đã mua, bắt đầu ${formatPlanDate(upcomingPlan.startsAt)}`
+                      : `Chọn gói ${plan.name}`}
                 </Button>
               </CardContent>
             </Card>
