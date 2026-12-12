@@ -58,6 +58,9 @@ const AdminContentReviewPage = lazy(() =>
 const AdminCouponPage = lazy(() =>
   import('./pages/admin/coupons/AdminCouponPage').then((module) => ({ default: module.AdminCouponPage })),
 )
+const AdminPlanCatalogPage = lazy(() =>
+  import('./pages/admin/plans/AdminPlanCatalogPage').then((module) => ({ default: module.AdminPlanCatalogPage })),
+)
 const TeacherProfilePage = lazy(() =>
   import('./pages/teacher/TeacherProfilePage').then((module) => ({ default: module.TeacherProfilePage })),
 )
@@ -212,6 +215,7 @@ export default function App() {
                 <Route path="/admin/teachers" element={<AdminTeacherListPage />} />
                 <Route path="/admin/reviews" element={<AdminContentReviewPage />} />
                 <Route path="/admin/coupons" element={<AdminCouponPage />} />
+                <Route path="/admin/plans" element={<AdminPlanCatalogPage />} />
               </Route>
             </Route>
           </Route>

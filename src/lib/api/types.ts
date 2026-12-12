@@ -1297,3 +1297,82 @@ export interface MistakeReviewSessionResponse {
   scorePercent: number | null
   answers: MistakeReviewAnswerResult[]
 }
+
+export type SubscriptionSource = 'PURCHASE' | 'ADMIN_GRANT'
+
+export interface AdminPlanCatalogItem {
+  planCode: PlanCode
+  name: string
+  priceVnd: number
+  updatedAt: string | null
+  updatedByName: string | null
+}
+
+export interface PlanPriceHistory {
+  id: number
+  planCode: PlanCode
+  oldPriceVnd: number
+  newPriceVnd: number
+  reason: string
+  changedByName: string | null
+  changedAt: string | null
+}
+
+export interface AdminUpcomingPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface AdminPlanAssignmentPreview {
+  timelineToken: string
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+  currentPlanCode: PlanCode | null
+  currentPlanEndsAt: string | null
+  upcomingPlans: AdminUpcomingPlan[]
+  pendingSamePlanOrderCount: number
+}
+
+export interface AdminPlanAssignmentPreviewRequest {
+  planCode: PlanCode
+  durationDays: number
+}
+
+export interface AdminPlanAssignmentRequest {
+  planCode: PlanCode
+  durationDays: number
+  reason: string
+  timelineToken: string
+}
+
+export interface AdminStudentSubscription {
+  id: number
+  planCode: PlanCode
+  source: SubscriptionSource
+  state: string
+  startsAt: string
+  endsAt: string
+  orderPublicId: string | null
+  grantedByName: string | null
+  grantReason: string | null
+  cancelledByName: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+  originalStartsAt: string | null
+  originalEndsAt: string | null
+  activatedEarlyAt: string | null
+  activatedEarlyByName: string | null
+}
+
+export interface AdminStudentPlanHistory {
+  currentPlan: {
+    planCode: PlanCode
+    startsAt: string
+    endsAt: string
+    source: SubscriptionSource
+  } | null
+  nextPlan: AdminUpcomingPlan | null
+  subscriptions: AdminStudentSubscription[]
+}
