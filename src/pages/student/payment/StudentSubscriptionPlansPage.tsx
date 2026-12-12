@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Crown, FileQuestion, Gem, Sparkles } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Alert, AlertDescription, AlertTitle } from '../../../components/shadcn/ui/alert'
 import { Badge } from '../../../components/shadcn/ui/badge'
 import { Button } from '../../../components/shadcn/ui/button'
@@ -184,6 +184,11 @@ export function StudentSubscriptionPlansPage() {
               <p className="text-sm text-gray-600">
                 AI đã dùng hôm nay: {subscription.aiUsedToday}/{subscription.aiDailyLimit}
               </p>
+              {subscription.planCode === 'VIP' ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/student/vip">Quản lý khóa VIP</Link>
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
         ) : (
