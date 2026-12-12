@@ -32,6 +32,11 @@ import { Textarea } from '../../../components/shadcn/ui/textarea'
 import { formatStudentLearningDate } from '../../student/learning/studentLearningUtils'
 import { formatVnd } from '../../student/payment/paymentUtils'
 
+const MIN_PRICE_VND = 1_000
+const MAX_PRICE_VND = 100_000_000
+const MIN_REASON_LENGTH = 3
+const MAX_REASON_LENGTH = 500
+
 interface PriceEditDialogProps {
   plan: AdminPlanCatalogItem
   open: boolean
@@ -46,8 +51,16 @@ function PriceEditDialog({ plan, open, onOpenChange, onSaved }: PriceEditDialogP
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const parsedPrice = Number(priceInput)
-  const priceValid = priceInput.trim() !== '' && Number.isInteger(parsedPrice) && parsedPrice > 0
-  const canSubmit = priceValid && reason.trim().length > 0 && !saving
+  const priceValid =
+    priceInput.trim() !== '' &&
+    Number.isInteger(parsedPrice) &&
+    parsedPrice >= MIN_PRICE_VND &&
+    parsedPrice <= MAX_PRICE_VND
+  const priceChanged = parsedPrice !== plan.priceVnd
+  const normalizedReason = reason.trim()
+  const reasonValid =
+    normalizedReason.length >= MIN_REASON_LENGTH && normalizedReason.length <= MAX_REASON_LENGTH
+  const canSubmit = priceValid && priceChanged && reasonValid && !saving
 
   function handleOpenChange(next: boolean) {
     if (saving) return
@@ -111,7 +124,10 @@ function PriceEditDialog({ plan, open, onOpenChange, onSaved }: PriceEditDialogP
                 placeholder="VD: 250000"
                 onChange={(event) => setPriceInput(event.target.value.replace(/\D/g, ''))}
               />
-              <FieldDescription>Giá phải là số nguyên dương, tính bằng VND.</FieldDescription>
+              <FieldDescription>
+                Giá phải là số nguyên từ {formatVnd(MIN_PRICE_VND)} đến {formatVnd(MAX_PRICE_VND)} VND và khác giá hiện
+                tại.
+              </FieldDescription>
             </Field>
 
             <Field>
@@ -120,10 +136,13 @@ function PriceEditDialog({ plan, open, onOpenChange, onSaved }: PriceEditDialogP
                 id="admin-plan-price-reason"
                 value={reason}
                 disabled={saving}
+                maxLength={MAX_REASON_LENGTH}
                 placeholder="VD: Điều chỉnh theo chi phí vận hành"
                 onChange={(event) => setReason(event.target.value)}
               />
-              <FieldDescription>Lý do bắt buộc để lưu lịch sử thay đổi giá.</FieldDescription>
+              <FieldDescription>
+                Lý do bắt buộc ({MIN_REASON_LENGTH}–{MAX_REASON_LENGTH} ký tự) để lưu lịch sử thay đổi giá.
+              </FieldDescription>
             </Field>
 
             <Alert variant="warning">

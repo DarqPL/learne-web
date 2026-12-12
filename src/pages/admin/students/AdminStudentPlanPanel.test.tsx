@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminStudentPlanPanel } from './AdminStudentPlanPanel'
 import {
@@ -265,6 +265,34 @@ describe('AdminStudentPlanPanel', () => {
     fireEvent.click(within(dialog).getByRole('combobox', { name: 'Gói học' }))
     const proPlusOption = await screen.findByRole('option', { name: 'Pro+' })
     expect(proPlusOption).toHaveAttribute('data-disabled')
+  })
+
+  it('disables submit and ignores a stale preview when the duration is invalid', async () => {
+    let resolvePreview: ((value: { data: AdminPlanAssignmentPreview }) => void) | undefined
+    const pendingPreview = new Promise<{ data: AdminPlanAssignmentPreview }>((resolve) => {
+      resolvePreview = resolve
+    })
+    mockedPreview.mockReturnValue(pendingPreview as never)
+    renderPanel(makeStudent())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gán gói' }))
+    const dialog = await screen.findByRole('dialog')
+    await choosePlan('PRO')
+    await waitFor(() => expect(mockedPreview).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(within(dialog).getByLabelText('Thời hạn (ngày)'), { target: { value: '0' } })
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Tặng gói' } })
+    expect(within(dialog).getByText('Nhập thời hạn hợp lệ để xem trước lịch áp dụng.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Xác nhận gán gói' })).toBeDisabled()
+
+    await act(async () => {
+      resolvePreview?.({ data: makePreview() })
+      await Promise.resolve()
+    })
+
+    expect(within(dialog).queryByText(`Bắt đầu: ${formatDateTime('2026-07-01T00:00:00.000Z')}`)).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Xác nhận gán gói' })).toBeDisabled()
+    expect(mockedAssign).not.toHaveBeenCalled()
   })
 
   it('submits the preview timeline token and notifies the parent', async () => {

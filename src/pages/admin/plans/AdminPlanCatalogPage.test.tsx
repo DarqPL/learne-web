@@ -103,6 +103,9 @@ describe('AdminPlanCatalogPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Sửa giá gói VIP' })).toBeInTheDocument()
     expect(within(dialog).getByText(priceText(199000))).toBeInTheDocument()
+    expect(within(dialog).getByText(/1\.000/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/100\.000\.000/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/3–500 ký tự/)).toBeInTheDocument()
     expect(within(dialog).getByText(/Chỉ các đơn hàng mới/i)).toBeInTheDocument()
     expect(within(dialog).getByText(/đã thanh toán/i)).toBeInTheDocument()
     expect(within(dialog).getByText(/đang chờ thanh toán/i)).toBeInTheDocument()
@@ -126,11 +129,38 @@ describe('AdminPlanCatalogPage', () => {
     fireEvent.change(priceInput, { target: { value: '0' } })
     expect(submit).toBeDisabled()
 
+    fireEvent.change(priceInput, { target: { value: '999' } })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(priceInput, { target: { value: '100000001' } })
+    expect(submit).toBeDisabled()
+
     fireEvent.change(priceInput, { target: { value: '250000' } })
     expect(submit).toBeEnabled()
 
     fireEvent.change(reasonInput, { target: { value: '   ' } })
     expect(submit).toBeDisabled()
+
+    fireEvent.change(reasonInput, { target: { value: 'ab' } })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(reasonInput, { target: { value: 'a'.repeat(501) } })
+    expect(submit).toBeDisabled()
+  })
+
+  it('keeps submit disabled when the price equals the current price', async () => {
+    render(<AdminPlanCatalogPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa giá gói VIP' }))
+    const dialog = await screen.findByRole('dialog')
+    const submit = within(dialog).getByRole('button', { name: 'Lưu giá mới' })
+
+    fireEvent.change(within(dialog).getByLabelText('Lý do thay đổi'), { target: { value: 'Giữ nguyên giá' } })
+    fireEvent.change(within(dialog).getByLabelText('Giá mới (VND)'), { target: { value: '199000' } })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(within(dialog).getByLabelText('Giá mới (VND)'), { target: { value: '200000' } })
+    expect(submit).toBeEnabled()
   })
 
   it('submits the exact price and reason through the API', async () => {

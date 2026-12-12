@@ -140,11 +140,12 @@ export function StudentSubscriptionPlansPage() {
   }, [])
 
   const catalogReady = catalog !== null && catalogError === null
+  const summaryReady = summaryError === null
   const activePlanCodes = new Set((subscription?.activePlans ?? []).map((item) => item.planCode))
   const upcomingPlansByCode = new Map((subscription?.upcomingPlans ?? []).map((item) => [item.planCode, item]))
 
   async function handleCheckoutPlan(planCode: PlanCode) {
-    if (checkoutPlanCode || !catalogReady) return
+    if (checkoutPlanCode || !catalogReady || !summaryReady) return
     const isActive = activePlanCodes.has(planCode) || subscription?.planCode === planCode
     const isQueued = upcomingPlansByCode.has(planCode)
     if (isActive || isQueued) return
@@ -222,7 +223,9 @@ export function StudentSubscriptionPlansPage() {
         <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-800">
           <FileQuestion aria-hidden="true" />
           <AlertTitle>Không thể tải gói đang hoạt động</AlertTitle>
-          <AlertDescription className="text-red-700">{summaryError}</AlertDescription>
+          <AlertDescription className="text-red-700">
+            {summaryError} Trạng thái gói học chưa xác định nên bạn chưa thể tạo đơn. Vui lòng thử lại sau.
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -287,8 +290,8 @@ export function StudentSubscriptionPlansPage() {
           const upcomingPlan = upcomingPlansByCode.get(plan.code)
           const isQueued = !isActive && upcomingPlan !== undefined
           const priceVnd = priceByCode.get(plan.code)
-          const checkoutDisabled = isActive || isQueued || !catalogReady || (checkoutPlanCode !== null && !loading)
-          const couponDisabled = isActive || isQueued || !catalogReady || checkoutPlanCode !== null
+          const checkoutDisabled = isActive || isQueued || !catalogReady || !summaryReady || (checkoutPlanCode !== null && !loading)
+          const couponDisabled = isActive || isQueued || !catalogReady || !summaryReady || checkoutPlanCode !== null
 
           return (
             <Card key={plan.code} className="border-indigo-100 bg-white shadow-sm">
@@ -327,7 +330,9 @@ export function StudentSubscriptionPlansPage() {
                       </Label>
                     </div>
                     <p className="text-xs leading-5 text-red-700">
-                      Gói VIP còn lại sẽ bị hủy và không được hoàn tiền.
+                      {subscription.endsAt
+                        ? `Gói VIP hiện tại kết thúc ngày ${formatPlanDate(subscription.endsAt)} sẽ bị hủy và không được hoàn tiền.`
+                        : 'Gói VIP còn lại sẽ bị hủy và không được hoàn tiền.'}
                     </p>
                   </div>
                 ) : null}

@@ -126,6 +126,7 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
       nextDurationDays >= 1 &&
       nextDurationDays <= MAX_DURATION_DAYS
     if (!nextDurationValid) {
+      previewSeq.current += 1
       setPreview(null)
       setPreviewStartsInFuture(false)
       setPreviewError(null)
@@ -159,6 +160,7 @@ function AssignPlanDialog({ student, open, onOpenChange, onAssigned }: AssignPla
 
   const canSubmit =
     preview !== null &&
+    durationValid &&
     reason.trim().length >= MIN_REASON_LENGTH &&
     !previewLoading &&
     !submitting

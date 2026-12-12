@@ -176,7 +176,9 @@ describe('StudentSubscriptionPlansPage', () => {
       subscriptionApiResponse(
         makeSubscription({
           planCode: 'VIP',
-          activePlans: [{ planCode: 'VIP', startsAt: daysFromNow(-10), endsAt: daysFromNow(20) }],
+          startsAt: daysFromNow(-10),
+          endsAt: '2027-01-15T00:00:00.000Z',
+          activePlans: [{ planCode: 'VIP', startsAt: daysFromNow(-10), endsAt: '2027-01-15T00:00:00.000Z' }],
           canUpgradeVipToProOnCheckout: true,
         }),
       ),
@@ -187,7 +189,9 @@ describe('StudentSubscriptionPlansPage', () => {
     await waitForCatalog()
 
     const checkbox = screen.getByRole('checkbox', { name: /kích hoạt PRO ngay khi thanh toán/i })
-    expect(screen.getByText(/gói VIP còn lại sẽ bị hủy và không được hoàn tiền/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/gói VIP hiện tại kết thúc ngày 15\/01\/2027 sẽ bị hủy và không được hoàn tiền/i),
+    ).toBeInTheDocument()
     fireEvent.click(checkbox)
     fireEvent.click(screen.getByRole('button', { name: 'Chọn gói PRO' }))
 
@@ -340,9 +344,11 @@ describe('StudentSubscriptionPlansPage', () => {
 
     renderPlansPage()
 
-    expect(await screen.findByText('Không thể tải gói đang hoạt động.')).toBeInTheDocument()
+    expect(await screen.findByText(/Không thể tải gói đang hoạt động\./)).toBeInTheDocument()
+    expect(screen.getByText(/trạng thái gói học chưa xác định nên bạn chưa thể tạo đơn/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chọn gói VIP' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Chọn gói PRO' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn gói VIP' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Chọn gói PRO' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Chọn gói Pro+' })).not.toBeInTheDocument()
   })
 })
