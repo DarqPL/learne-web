@@ -58,8 +58,14 @@ const AdminContentReviewPage = lazy(() =>
 const AdminCouponPage = lazy(() =>
   import('./pages/admin/coupons/AdminCouponPage').then((module) => ({ default: module.AdminCouponPage })),
 )
+const AdminPlanCatalogPage = lazy(() =>
+  import('./pages/admin/plans/AdminPlanCatalogPage').then((module) => ({ default: module.AdminPlanCatalogPage })),
+)
 const TeacherProfilePage = lazy(() =>
   import('./pages/teacher/TeacherProfilePage').then((module) => ({ default: module.TeacherProfilePage })),
+)
+const TeacherStudentsPage = lazy(() =>
+  import('./pages/teacher/TeacherStudentsPage').then((module) => ({ default: module.TeacherStudentsPage })),
 )
 const TeacherListPage = lazy(() =>
   import('./pages/student/TeacherListPage').then((module) => ({ default: module.TeacherListPage })),
@@ -132,6 +138,9 @@ const StudentPaymentPage = lazy(() =>
 const StudentSubscriptionPlansPage = lazy(() =>
   import('./pages/student/payment/StudentSubscriptionPlansPage').then((module) => ({ default: module.StudentSubscriptionPlansPage })),
 )
+const StudentVipSelectionPage = lazy(() =>
+  import('./pages/student/payment/StudentVipSelectionPage').then((module) => ({ default: module.StudentVipSelectionPage })),
+)
 const StudentProfilePage = lazy(() =>
   import('./pages/student/profile/StudentProfilePage').then((module) => ({ default: module.StudentProfilePage })),
 )
@@ -183,6 +192,7 @@ export default function App() {
                 <Route path="/student/mistake-review" element={<StudentMistakeReviewPage />} />
                 <Route path="/student/mistake-review/sessions/:sessionId" element={<StudentMistakeReviewSessionPage />} />
                 <Route path="/student/subscription" element={<StudentSubscriptionPlansPage />} />
+                <Route path="/student/vip" element={<StudentVipSelectionPage />} />
                 <Route path="/student/payment/orders/:publicId" element={<StudentPaymentPage />} />
               </Route>
             </Route>
@@ -192,6 +202,7 @@ export default function App() {
                 <Route path="/teacher/content" element={<TeacherContentPage />} />
                 <Route path="/teacher/content/courses/:courseId" element={<TeacherCourseBuilderPage />} />
                 <Route path="/teacher/content/courses/:courseId/lessons/:lessonId" element={<TeacherLessonWorkspacePage />} />
+                <Route path="/teacher/students" element={<TeacherStudentsPage />} />
                 <Route path="/teacher/profile" element={<TeacherProfilePage />} />
               </Route>
             </Route>
@@ -204,6 +215,7 @@ export default function App() {
                 <Route path="/admin/teachers" element={<AdminTeacherListPage />} />
                 <Route path="/admin/reviews" element={<AdminContentReviewPage />} />
                 <Route path="/admin/coupons" element={<AdminCouponPage />} />
+                <Route path="/admin/plans" element={<AdminPlanCatalogPage />} />
               </Route>
             </Route>
           </Route>

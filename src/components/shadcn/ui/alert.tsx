@@ -7,6 +7,9 @@ const alertVariants = cva('relative w-full rounded-lg border px-4 py-3 text-sm g
     variant: {
       default: 'bg-card text-card-foreground',
       destructive: 'text-destructive bg-card [&>svg]:text-current',
+      success: 'border-success/40 bg-success-background text-success-foreground [&>svg]:text-success',
+      warning: 'border-warning/40 bg-warning-background text-warning-foreground [&>svg]:text-warning',
+      info: 'border-info/40 bg-info-background text-info-foreground [&>svg]:text-info',
     },
   },
   defaultVariants: {

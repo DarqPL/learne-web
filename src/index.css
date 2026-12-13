@@ -27,6 +27,15 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-background: var(--success-background);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-background: var(--warning-background);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-background: var(--info-background);
 }
 
 :root {
@@ -48,6 +57,15 @@
   --border: #e4e4e7;
   --input: #e4e4e7;
   --ring: #818cf8;
+  --success: #15803d;
+  --success-foreground: #14532d;
+  --success-background: #f0fdf4;
+  --warning: #a16207;
+  --warning-foreground: #713f12;
+  --warning-background: #fefce8;
+  --info: #1d4ed8;
+  --info-foreground: #1e3a8a;
+  --info-background: #eff6ff;
 }
 
 body {

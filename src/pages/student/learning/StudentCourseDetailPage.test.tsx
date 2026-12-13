@@ -63,6 +63,7 @@ function makeOrder(overrides: Partial<OrderResponse> = {}): OrderResponse {
     couponId: null,
     paymentProvider: 'SEPAY',
     paymentReference: 'LEPAYMENT42',
+    upgradeNow: false,
     paidAt: null,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
     items: [],
@@ -283,7 +284,7 @@ describe('StudentCourseDetailPage compact redesign', () => {
     mockedCheckoutCourse.mockReset()
   })
 
-  function makeCompactCourse() {
+  function makeCompactCourse(overrides: Partial<StudentCourseDetail> = {}) {
     return makeCourse({
       accessStatus: 'OWNED',
       enrolled: true,
@@ -321,8 +322,41 @@ describe('StudentCourseDetailPage compact redesign', () => {
           ],
         },
       ],
+      ...overrides,
     })
   }
+
+  it('keeps the course cover and summary responsive to browser zoom', async () => {
+    mockedGetStudentCourse.mockResolvedValue(courseApiResponse(
+      makeCompactCourse({ imageUrl: 'https://example.test/detail.jpg' }),
+    ))
+
+    renderCourseDetail()
+
+    const title = await screen.findByRole('heading', { name: 'Premium English' })
+    const summary = title.closest('section')
+    const layout = summary?.querySelector(':scope > .grid')
+
+    expect(screen.getByRole('img', { name: 'Ảnh bìa khóa học Premium English' })).toBeInTheDocument()
+    expect(layout).toBeInTheDocument()
+    expect(layout).toHaveClass(
+      'grid-cols-1',
+      'xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)_minmax(15rem,0.9fr)]',
+    )
+  })
+
+  it('renders cover image or fallback on the course detail', async () => {
+    mockedGetStudentCourse.mockResolvedValue(courseApiResponse(
+      makeCompactCourse({ imageUrl: 'https://example.test/detail.jpg' }),
+    ))
+
+    renderCourseDetail()
+
+    expect(await screen.findByRole('img', { name: 'Ảnh bìa khóa học Premium English' })).toHaveAttribute(
+      'src',
+      'https://example.test/detail.jpg',
+    )
+  })
 
   it('shows breadcrumb and back link to course list', async () => {
     mockedGetStudentCourse.mockResolvedValue(courseApiResponse(makeCompactCourse()))

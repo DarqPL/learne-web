@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpen, LayoutDashboard, UserRound } from 'lucide-react'
+import { BookOpen, LayoutDashboard, UserRound, Users } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 type TeacherNavItem = {
@@ -13,6 +13,7 @@ type TeacherNavItem = {
 const tabs: TeacherNavItem[] = [
   { label: 'Dashboard', to: '/teacher', end: true, icon: LayoutDashboard, description: 'Tổng quan giảng dạy' },
   { label: 'Nội dung', to: '/teacher/content', end: false, icon: BookOpen, description: 'Khóa học, bài học, câu hỏi' },
+  { label: 'Học viên', to: '/teacher/students', end: false, icon: Users, description: 'Tài khoản học viên do bạn quản lý' },
   { label: 'Hồ sơ', to: '/teacher/profile', end: false, icon: UserRound, description: 'Hồ sơ giảng viên' },
 ]
 

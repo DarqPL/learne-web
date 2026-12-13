@@ -79,10 +79,39 @@ export interface OrderResponse {
   couponId: number | null
   paymentProvider: PaymentProvider
   paymentReference: string | null
+  upgradeNow: boolean
   paidAt: string | null
   expiresAt: string
   items: OrderItemResponse[]
   paymentInstructions: PaymentInstructionResponse | null
+}
+
+export interface StudentPlan {
+  planCode: PlanCode
+  name: string
+  priceVnd: number
+}
+
+export interface ActivePlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface UpcomingPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface EarlyUpgradeOffer {
+  subscriptionId: number
+  targetPlanCode: PlanCode
+  targetStartsAt: string
+  targetEndsAt: string
+  currentPlanEndsAt: string
+  newStartsAt: string
+  newEndsAt: string
 }
 
 export interface SubscriptionSummaryResponse {
@@ -91,6 +120,21 @@ export interface SubscriptionSummaryResponse {
   aiUsedToday: number
   startsAt: string | null
   endsAt: string | null
+  proPlusEligible: boolean
+  activePlans: ActivePlan[]
+  upcomingPlans: UpcomingPlan[]
+  timelineEnd: string | null
+  canUpgradeVipToProOnCheckout: boolean
+  upgradeOffer: EarlyUpgradeOffer | null
+}
+
+export interface VipCourseSelection {
+  id: number
+  courseId: number
+  courseName: string
+  level: string
+  selectedAt: string
+  canChange: boolean
 }
 
 export type GrammarCheckStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED'
@@ -297,6 +341,29 @@ export interface TeacherInvitationDelivery {
   canResend: boolean
 }
 
+export type InvitationDelivery = TeacherInvitationDelivery
+
+export interface TeacherStudentSummary {
+  id: number
+  fullName: string
+  email: string
+  active: boolean
+  locked: boolean
+  lockSource: 'ADMIN' | 'TEACHER' | null
+  mustChangePassword: boolean
+  createdAt: string
+  invitationDelivery: InvitationDelivery | null
+}
+
+export interface CreateTeacherStudentRequest {
+  fullName: string
+  email: string
+}
+
+export interface UpdateTeacherStudentEmailRequest {
+  email: string
+}
+
 export interface AdminTeacher {
   userId: number
   fullName: string
@@ -409,6 +476,7 @@ export interface TeacherCourse {
   priceAmountVnd: number | null
   proposedPriceAmountVnd: number | null
   priceStatus: CoursePriceStatus
+  imageUrl?: string | null
   topics: TeacherTopic[]
 }
 
@@ -423,6 +491,29 @@ export interface CourseImportResponse {
   revisionId: number
   status: string
   errors: CourseImportError[]
+}
+
+export type CourseCoverReviewStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED' | 'CANCELLED'
+export type CoursePendingReviewSnapshotKind = 'COURSE_REVISION' | 'COVER_ONLY'
+
+export interface TeacherCourseCoverState {
+  publicImageUrl: string | null
+  pendingSnapshot: {
+    kind: CoursePendingReviewSnapshotKind
+    id: number
+    status: string
+    proposedImageUrl: string | null
+  } | null
+  latestCoverReview: {
+    id: number
+    status: CourseCoverReviewStatus
+    rejectionReason: string | null
+  } | null
+  revisionCandidate: {
+    id: number
+    status: CourseRevisionStatus
+    proposedImageUrl: string
+  } | null
 }
 
 export interface TeacherCourseRequest {
@@ -489,6 +580,24 @@ export interface AdminReviewCourseSummary {
   priceAmountVnd: number | null
   proposedPriceAmountVnd: number | null
   priceStatus: CoursePriceStatus
+}
+
+export interface AdminCourseCoverReviewSummary {
+  id: number
+  courseId: number
+  courseName: string
+  teacherId: number
+  teacherName: string
+  teacherEmail: string
+  currentCoverImageUrl: string | null
+  proposedCoverImageUrl: string
+  submittedAt: string
+}
+
+export interface AdminCourseCoverReviewDetail extends AdminCourseCoverReviewSummary {
+  status: CourseCoverReviewStatus
+  rejectionReason: string | null
+  reviewedAt: string | null
 }
 
 export interface AdminReviewQuestionOption {
@@ -564,6 +673,8 @@ export interface AdminReviewCourseDetail {
   priceAmountVnd: number | null
   proposedPriceAmountVnd: number | null
   priceStatus: CoursePriceStatus
+  currentCoverImageUrl: string | null
+  proposedCoverImageUrl: string | null
   topics: AdminReviewTopic[]
 }
 
@@ -585,6 +696,7 @@ export interface StudentCourseSummary {
   teacherName: string
   teacherEmail: string
   teacherAvatarUrl: string | null
+  imageUrl?: string | null
   topicCount: number
   lessonCount: number
   questionCount: number
@@ -638,6 +750,7 @@ export interface StudentCourseDetail {
   teacherName: string
   teacherEmail: string
   teacherAvatarUrl: string | null
+  imageUrl?: string | null
   publishedAt: string | null
   pricingType: CoursePricingType
   priceAmountVnd: number | null
@@ -757,8 +870,14 @@ export interface StudentQuizOption {
   orderIndex: number
 }
 
+export type PlacementSkill = 'VOCABULARY' | 'GRAMMAR' | 'READING' | 'LISTENING'
+export type PlacementCefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+export type PlacementConfidence = 'HIGH' | 'LOW' | 'INSUFFICIENT_EVIDENCE'
+export type PlacementWritingStatus = 'NOT_ASSESSED'
+
 export interface PlacementAttempt {
   id: number
+  formatVersion: number
   status: string
   startedAt: string
   expiresAt: string
@@ -773,7 +892,10 @@ export interface PlacementQuestion {
   questionText: string
   knowledgePoint: string | null
   skill: string
+  cefrLevel: string | null
   sequenceOrder: number
+  listeningAudioUrl: string | null
+  listeningAudioPublicId: string | null
   options: StudentQuizOption[]
 }
 
@@ -788,13 +910,65 @@ export interface SubmitPlacementAnswer {
   selectedOptionIds?: number[]
 }
 
-export interface CourseRecommendationPath {
-  id: number
+export interface PlacementSkillStat {
+  skill: string
+  correctCount: number
+  totalCount: number
+  scorePercent: number
+  weakKnowledgePoints: string[]
+}
+
+export interface PlacementCellResult {
+  skill: string
+  cefrLevel: string
+  correctCount: number
+  totalCount: number
+  answeredCount: number
+  passed: boolean
+}
+
+export interface PlacementSkillProfile {
+  skill: string
+  indicativeBand: string
+  confidence: PlacementConfidence
+  correctCount: number
+  totalCount: number
+  cells: PlacementCellResult[]
+  weakKnowledgePoints: string[]
+}
+
+export interface SubmitPlacementResponse {
+  attemptId: number
+  formatVersion: number
   status: string
-  generatedAt: string
+  scorePercent: number
+  skillStats: PlacementSkillStat[]
+  totalCorrect: number
+  totalItems: number
+  writingStatus: PlacementWritingStatus | string
+  skillProfiles: PlacementSkillProfile[]
+}
+
+export interface RecommendationGuidance {
+  evidenceSource: string | null
+  strengths: string[]
+  improvementAreas: string[]
+  uncertaintyNotes: string[]
+  practiceSuggestion: string
+  writingStatus: string
+  noMatchingCourse: boolean
+  noMatchingCourseNotice: string | null
+}
+
+export interface CourseRecommendationPath {
+  id: number | null
+  status: string
+  generatedAt: string | null
   source: string
   weaknesses: string[]
   items: CourseRecommendationItem[]
+  evidenceSource: string | null
+  guidance: RecommendationGuidance | null
 }
 
 export interface CourseRecommendationItem {
@@ -990,6 +1164,10 @@ export interface AdminStudentSummary {
   lastActivityDate: string | null
   enrollmentCount: number
   completedLessonCount: number
+  planCode: PlanCode | null
+  planEndsAt: string | null
+  nextPlanCode: PlanCode | null
+  nextPlanStartsAt: string | null
 }
 
 export interface AdminStudentDetail {
@@ -1026,6 +1204,10 @@ export interface AdminStudentDetail {
     practiceType: AiTutorPracticeType
     updatedAt: string | null
   }>
+  proPlusEligible: boolean
+  currentPlan: AdminStudentCurrentPlan | null
+  nextPlan: AdminUpcomingPlan | null
+  subscriptions: AdminStudentSubscription[]
 }
 
 export type CouponDiscountType = 'PERCENT' | 'FIXED_AMOUNT'
@@ -1156,4 +1338,85 @@ export interface MistakeReviewSessionResponse {
   questions: MistakeReviewQuestion[]
   scorePercent: number | null
   answers: MistakeReviewAnswerResult[]
+}
+
+export type SubscriptionSource = 'PURCHASE' | 'ADMIN_GRANT'
+
+export interface AdminPlanCatalogItem {
+  planCode: PlanCode
+  name: string
+  priceVnd: number
+  updatedAt: string | null
+  updatedByName: string | null
+}
+
+export interface PlanPriceHistory {
+  id: number
+  planCode: PlanCode
+  oldPriceVnd: number
+  newPriceVnd: number
+  reason: string
+  changedByName: string | null
+  changedAt: string | null
+}
+
+export interface AdminStudentCurrentPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+  source: SubscriptionSource
+}
+
+export interface AdminUpcomingPlan {
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+}
+
+export interface AdminPlanAssignmentPreview {
+  timelineToken: string
+  planCode: PlanCode
+  startsAt: string
+  endsAt: string
+  currentPlanCode: PlanCode | null
+  currentPlanEndsAt: string | null
+  upcomingPlans: AdminUpcomingPlan[]
+  pendingSamePlanOrderCount: number
+}
+
+export interface AdminPlanAssignmentPreviewRequest {
+  planCode: PlanCode
+  durationDays: number
+}
+
+export interface AdminPlanAssignmentRequest {
+  planCode: PlanCode
+  durationDays: number
+  reason: string
+  timelineToken: string
+}
+
+export interface AdminStudentSubscription {
+  id: number
+  planCode: PlanCode
+  source: SubscriptionSource
+  state: string
+  startsAt: string
+  endsAt: string
+  orderPublicId: string | null
+  grantedByName: string | null
+  grantReason: string | null
+  cancelledByName: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+  originalStartsAt: string | null
+  originalEndsAt: string | null
+  activatedEarlyAt: string | null
+  activatedEarlyByName: string | null
+}
+
+export interface AdminStudentPlanHistory {
+  currentPlan: AdminStudentCurrentPlan | null
+  nextPlan: AdminUpcomingPlan | null
+  subscriptions: AdminStudentSubscription[]
 }

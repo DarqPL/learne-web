@@ -15,6 +15,7 @@ import type {
   StudentQuizAttemptResult,
   StudentStats,
   SubmitPlacementRequest,
+  SubmitPlacementResponse,
   SubmitQuizRequest,
   SubmitQuizResponse,
   CursorPage,
@@ -111,7 +112,7 @@ export function getPlacementAttempt(attemptId: number) {
 }
 
 export function submitPlacementAttempt(attemptId: number, request: SubmitPlacementRequest) {
-  return http.post(`${base}/placement/attempts/${attemptId}/submit`, request)
+  return http.post<SubmitPlacementResponse>(`${base}/placement/attempts/${attemptId}/submit`, request)
 }
 
 export function generateCourseRecommendations(request = { maxItems: 8 }) {
