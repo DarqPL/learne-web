@@ -4,17 +4,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminContentReviewPage } from './AdminContentReviewPage'
 import {
   approveCourseCoverReview,
+  approveCourseVisibilityRequest,
   approveReviewCourse,
   getCourseCoverReview,
   getReviewCourse,
   listPendingCourseCoverReviews,
+  listPendingCourseVisibilityRequests,
   listPendingReviewCourses,
   rejectCourseCoverReview,
+  rejectCourseVisibilityRequest,
   rejectReviewCourse,
 } from '../../../lib/api/adminReviewApi'
 import type {
   AdminCourseCoverReviewDetail,
   AdminCourseCoverReviewSummary,
+  AdminCourseVisibilityRequest,
   AdminReviewCourseDetail,
   AdminReviewCourseSummary,
 } from '../../../lib/api/types'
@@ -28,6 +32,9 @@ vi.mock('../../../lib/api/adminReviewApi', () => ({
   getCourseCoverReview: vi.fn(),
   approveCourseCoverReview: vi.fn(),
   rejectCourseCoverReview: vi.fn(),
+  listPendingCourseVisibilityRequests: vi.fn(),
+  approveCourseVisibilityRequest: vi.fn(),
+  rejectCourseVisibilityRequest: vi.fn(),
 }))
 
 const mockedList = vi.mocked(listPendingReviewCourses)
@@ -38,6 +45,9 @@ const mockedCoverList = vi.mocked(listPendingCourseCoverReviews)
 const mockedCoverDetail = vi.mocked(getCourseCoverReview)
 const mockedCoverApprove = vi.mocked(approveCourseCoverReview)
 const mockedCoverReject = vi.mocked(rejectCourseCoverReview)
+const mockedVisibilityList = vi.mocked(listPendingCourseVisibilityRequests)
+const mockedVisibilityApprove = vi.mocked(approveCourseVisibilityRequest)
+const mockedVisibilityReject = vi.mocked(rejectCourseVisibilityRequest)
 
 function makeSummary(overrides: Partial<AdminReviewCourseSummary> = {}): AdminReviewCourseSummary {
   return {
@@ -140,6 +150,42 @@ function apiCoverDetail(data: AdminCourseCoverReviewDetail) {
   return { data } as Awaited<ReturnType<typeof getCourseCoverReview>>
 }
 
+function makeVisibilityRequest(
+  overrides: Partial<AdminCourseVisibilityRequest> = {},
+): AdminCourseVisibilityRequest {
+  return {
+    id: 31,
+    courseId: 7,
+    courseName: 'Khoa hoc an tam',
+    courseDescription: 'Mo ta khoa hoc',
+    courseLevel: 'B2',
+    courseType: 'GRAMMAR',
+    pricingType: 'PAID',
+    priceAmountVnd: 150000,
+    courseStatus: 'APPROVED',
+    publishedAt: '2026-01-01T00:00:00Z',
+    teacherId: 10,
+    teacherName: 'Nguyen Van A',
+    teacherEmail: 'a@example.com',
+    type: 'HIDE',
+    status: 'PENDING',
+    reason: 'Can an khoa hoc tam thoi',
+    decisionReason: null,
+    requestedAt: '2026-01-03T08:00:00Z',
+    decidedAt: null,
+    decidedByName: null,
+    ...overrides,
+  }
+}
+
+function apiVisibilityList(data: AdminCourseVisibilityRequest[]) {
+  return { data } as Awaited<ReturnType<typeof listPendingCourseVisibilityRequests>>
+}
+
+function apiVisibilityDecision(data: AdminCourseVisibilityRequest) {
+  return { data } as Awaited<ReturnType<typeof approveCourseVisibilityRequest>>
+}
+
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -214,10 +260,15 @@ describe('AdminContentReviewPage shadcn sync', () => {
     mockedCoverDetail.mockReset()
     mockedCoverApprove.mockReset()
     mockedCoverReject.mockReset()
+    mockedVisibilityList.mockReset()
+    mockedVisibilityApprove.mockReset()
+    mockedVisibilityReject.mockReset()
     mockedApprove.mockResolvedValue(apiDetail(makeDetail()) as never)
     mockedReject.mockResolvedValue(apiDetail(makeDetail()) as never)
     mockedCoverApprove.mockResolvedValue(apiCoverDetail(makeCoverDetail({ status: 'APPROVED' })))
     mockedCoverReject.mockResolvedValue(apiCoverDetail(makeCoverDetail({ status: 'REJECTED' })))
+    mockedVisibilityApprove.mockResolvedValue(apiVisibilityDecision(makeVisibilityRequest({ status: 'APPROVED' })))
+    mockedVisibilityReject.mockResolvedValue(apiVisibilityDecision(makeVisibilityRequest({ status: 'REJECTED' })))
   })
 
   it('shows shadcn skeletons while loading the pending list', () => {
@@ -541,5 +592,122 @@ describe('AdminContentReviewPage shadcn sync', () => {
     expect(await screen.findByText('Đã duyệt')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Duyệt khóa học' })).toBeDisabled())
     expect(screen.getByRole('button', { name: 'Từ chối' })).toBeDisabled()
+  })
+
+  it('lists pending visibility requests', async () => {
+    mockedList.mockResolvedValue(apiList([]))
+    mockedVisibilityList.mockResolvedValue(apiVisibilityList([
+      makeVisibilityRequest({ id: 31, courseName: 'Khoa hoc can an', type: 'HIDE' }),
+      makeVisibilityRequest({ id: 32, courseName: 'Khoa hoc can hien', type: 'SHOW' }),
+    ]))
+
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu ẩn/hiện khóa học' }))
+
+    expect(await screen.findByRole('heading', { name: 'Yêu cầu ẩn/hiện khóa học' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Khoa hoc can an/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Khoa hoc can hien/ })).toBeInTheDocument()
+    expect(screen.getByText('2 yêu cầu đang chờ')).toBeInTheDocument()
+  })
+
+  it('approves a hide request after confirmation', async () => {
+    const hideRequest = makeVisibilityRequest({ id: 31, courseName: 'Khoa hoc can an', type: 'HIDE' })
+    mockedList.mockResolvedValue(apiList([]))
+    mockedVisibilityList
+      .mockResolvedValueOnce(apiVisibilityList([hideRequest]))
+      .mockResolvedValue(apiVisibilityList([]))
+    mockedVisibilityApprove.mockResolvedValue(apiVisibilityDecision({ ...hideRequest, status: 'APPROVED' }))
+
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu ẩn/hiện khóa học' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt yêu cầu' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText('Duyệt yêu cầu ẩn khóa học')).toBeInTheDocument()
+    expect(mockedVisibilityApprove).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Duyệt yêu cầu ẩn' }))
+
+    await waitFor(() => expect(mockedVisibilityApprove).toHaveBeenCalledWith(31))
+    await waitFor(() => expect(mockedVisibilityList).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('Đã duyệt yêu cầu ẩn khóa học.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+
+  it('rejects a request only with a reason', async () => {
+    const request = makeVisibilityRequest({ id: 33, type: 'SHOW' })
+    mockedList.mockResolvedValue(apiList([]))
+    mockedVisibilityList.mockResolvedValue(apiVisibilityList([request]))
+    mockedVisibilityReject.mockResolvedValue(apiVisibilityDecision({ ...request, status: 'REJECTED' }))
+
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu ẩn/hiện khóa học' }))
+    await screen.findByRole('button', { name: /Khoa hoc an tam/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Từ chối yêu cầu' }))
+
+    const submit = screen.getByRole('button', { name: 'Từ chối khóa học' })
+    fireEvent.click(submit)
+    expect(await screen.findByText('Vui lòng nhập lý do từ chối.')).toBeInTheDocument()
+    expect(mockedVisibilityReject).not.toHaveBeenCalled()
+
+    const reasonInput = screen.getByLabelText(/Lý do từ chối/)
+    fireEvent.change(reasonInput, { target: { value: '   ' } })
+    fireEvent.click(submit)
+    expect(mockedVisibilityReject).not.toHaveBeenCalled()
+
+    fireEvent.change(reasonInput, { target: { value: 'Chua du dieu kien hien lai' } })
+    fireEvent.click(submit)
+
+    await waitFor(() => expect(mockedVisibilityReject).toHaveBeenCalledWith(33, { reason: 'Chua du dieu kien hien lai' }))
+    await waitFor(() => expect(mockedVisibilityList).toHaveBeenCalledTimes(2))
+  })
+
+  it('shows the hide/show reason and course metadata', async () => {
+    const hideRequest = makeVisibilityRequest({
+      id: 31,
+      courseName: 'Khoa hoc can an',
+      type: 'HIDE',
+      reason: 'Can an tam thoi',
+      courseLevel: 'B2',
+      courseType: 'GRAMMAR',
+      pricingType: 'PAID',
+      priceAmountVnd: 150000,
+      courseStatus: 'APPROVED',
+    })
+    const showRequest = makeVisibilityRequest({
+      id: 32,
+      courseName: 'Khoa hoc da an',
+      type: 'SHOW',
+      reason: 'Hoc vien can hoc lai',
+      courseStatus: 'HIDDEN',
+    })
+    mockedList.mockResolvedValue(apiList([]))
+    mockedVisibilityList.mockResolvedValue(apiVisibilityList([hideRequest, showRequest]))
+
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu ẩn/hiện khóa học' }))
+
+    const detail = await screen.findByTestId('visibility-request-detail')
+    expect(within(detail).getByText('Can an tam thoi')).toBeInTheDocument()
+    expect(within(detail).getByText('Ẩn khóa học')).toBeInTheDocument()
+    expect(within(detail).getByText(/Nguyen Van A · a@example\.com/)).toBeInTheDocument()
+    expect(within(detail).getByText('B2')).toBeInTheDocument()
+    expect(within(detail).getByText('Ngữ pháp')).toBeInTheDocument()
+    expect(within(detail).getByText('Đã duyệt')).toBeInTheDocument()
+    expect(within(detail).getByText(/150\.000/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Khoa hoc da an/ }))
+
+    await waitFor(() => expect(within(detail).getByText('Hoc vien can hoc lai')).toBeInTheDocument())
+    expect(within(detail).getByText('Hiện khóa học')).toBeInTheDocument()
+    expect(within(detail).getByText('Đã ẩn')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Duyệt yêu cầu' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText('Duyệt yêu cầu hiện khóa học')).toBeInTheDocument()
   })
 })

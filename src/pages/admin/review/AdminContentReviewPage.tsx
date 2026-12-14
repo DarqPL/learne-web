@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/shadcn/ui/skeleton'
 import { RejectCourseForm } from './RejectCourseForm'
 import { AdminCourseCoverReviewPanel } from './AdminCourseCoverReviewPanel'
+import { AdminCourseVisibilityRequestPanel } from './AdminCourseVisibilityRequestPanel'
 import { reviewCourseTypeLabels, reviewQuestionTypeLabels, reviewSkillTypeLabels, reviewStatusLabels, reviewStatusStyles } from './adminReviewLabels'
 import { countReviewLessons, countReviewQuestions, formatReviewDate } from './adminReviewUtils'
 
@@ -58,7 +59,7 @@ export function AdminContentReviewPage() {
   const [approveProcessing, setApproveProcessing] = useState(false)
   const [showRejectForm, setShowRejectForm] = useState(false)
   const [lessonDetail, setLessonDetail] = useState<AdminReviewLesson | null>(null)
-  const [activeQueue, setActiveQueue] = useState<'courses' | 'covers'>('courses')
+  const [activeQueue, setActiveQueue] = useState<'courses' | 'covers' | 'visibility'>('courses')
   const mountedRef = useRef(false)
   const detailRequestIdRef = useRef(0)
 
@@ -241,9 +242,17 @@ export function AdminContentReviewPage() {
         >
           Kiểm duyệt ảnh bìa
         </Button>
+        <Button
+          type="button"
+          variant={activeQueue === 'visibility' ? 'default' : 'outline'}
+          aria-pressed={activeQueue === 'visibility'}
+          onClick={() => setActiveQueue('visibility')}
+        >
+          Yêu cầu ẩn/hiện khóa học
+        </Button>
       </div>
 
-      {activeQueue === 'covers' ? <AdminCourseCoverReviewPanel /> : (
+      {activeQueue === 'covers' ? <AdminCourseCoverReviewPanel /> : activeQueue === 'visibility' ? <AdminCourseVisibilityRequestPanel /> : (
       <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
         <aside className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:sticky lg:top-24 lg:self-start">
           <div className="sticky top-0 z-10 border-b border-gray-200 bg-white px-5 py-4">
