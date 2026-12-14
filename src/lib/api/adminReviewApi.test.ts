@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { http } from './client'
 import {
   approveCourseCoverReview,
+  getAdminContentPendingCounts,
   getCourseCoverReview,
   listPendingCourseCoverReviews,
   rejectCourseCoverReview,
@@ -32,4 +33,12 @@ it('loads and decides a specific standalone cover review', () => {
   expect(http.post).toHaveBeenNthCalledWith(2, '/api/admin/content/course-covers/21/reject', {
     reason: 'Ảnh không phù hợp',
   })
+})
+
+it('loads pending moderation counts for all queues', () => {
+  vi.mocked(http.get).mockClear()
+
+  getAdminContentPendingCounts()
+
+  expect(http.get).toHaveBeenCalledWith('/api/admin/content/pending-counts')
 })

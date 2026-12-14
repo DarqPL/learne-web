@@ -16,7 +16,7 @@ function isConflict(error: unknown) {
   return (error as { response?: { status?: number } }).response?.status === 409
 }
 
-export function AdminCourseCoverReviewPanel() {
+export function AdminCourseCoverReviewPanel({ onPendingChanged }: { onPendingChanged?: () => void }) {
   const [reviews, setReviews] = useState<AdminCourseCoverReviewSummary[] | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -107,9 +107,13 @@ export function AdminCourseCoverReviewPanel() {
       await approveCourseCoverReview(detail.id)
       setInfo('Đã duyệt ảnh bìa khóa học.')
       await loadQueue(null, true)
+      onPendingChanged?.()
     } catch (approveError) {
       setError(getApiErrorMessage(approveError, 'Không thể duyệt ảnh bìa khóa học.'))
-      if (isConflict(approveError)) await loadQueue(null, true)
+      if (isConflict(approveError)) {
+        await loadQueue(null, true)
+        onPendingChanged?.()
+      }
     } finally {
       setAction(null)
     }
@@ -131,9 +135,13 @@ export function AdminCourseCoverReviewPanel() {
       setReason('')
       setShowRejectForm(false)
       await loadQueue(null, true)
+      onPendingChanged?.()
     } catch (rejectError) {
       setError(getApiErrorMessage(rejectError, 'Không thể từ chối ảnh bìa khóa học.'))
-      if (isConflict(rejectError)) await loadQueue(null, true)
+      if (isConflict(rejectError)) {
+        await loadQueue(null, true)
+        onPendingChanged?.()
+      }
     } finally {
       setAction(null)
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TeacherCourse } from '../../../lib/api/types'
-import { getAudioLockedHint, isRevisionBackedCourse, mergeLessonAudio } from './contentUtils'
+import { getAudioLockedHint, canDeleteCourse, isRevisionBackedCourse, mergeLessonAudio } from './contentUtils'
 
 function makeCourse(overrides: Partial<TeacherCourse> = {}): TeacherCourse {
   return {
@@ -19,6 +19,8 @@ function makeCourse(overrides: Partial<TeacherCourse> = {}): TeacherCourse {
     priceAmountVnd: null,
     proposedPriceAmountVnd: null,
     priceStatus: 'NONE',
+    latestVisibilityRequest: null,
+    hiddenAt: null,
     ...overrides,
     topics: [
       {
@@ -142,6 +144,22 @@ describe('isRevisionBackedCourse', () => {
       isRevisionBackedCourse(
         makeCourse({ status: 'APPROVED', hasEditableRevision: false, latestRevisionStatus: 'APPROVED' }),
       ),
+    ).toBe(false)
+  })
+
+  it('allows creating an edit revision for a hidden course', () => {
+    expect(isRevisionBackedCourse(makeCourse({ status: 'HIDDEN', hasEditableRevision: false }))).toBe(true)
+  })
+})
+
+describe('canDeleteCourse', () => {
+  it('allows deleting a draft course', () => {
+    expect(canDeleteCourse(makeCourse({ status: 'DRAFT' }))).toBe(true)
+  })
+
+  it('does not allow deleting a hidden course even with an editable revision', () => {
+    expect(
+      canDeleteCourse(makeCourse({ status: 'HIDDEN', hasEditableRevision: true, latestRevisionStatus: 'DRAFT' })),
     ).toBe(false)
   })
 })

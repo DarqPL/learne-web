@@ -59,7 +59,7 @@ import { CourseImportExportPanel } from './CourseImportExportPanel'
 import { CourseBuilderWorkspace } from './CourseBuilderWorkspace'
 import { TeacherContentStatusBadge } from './TeacherContentStatusBadge'
 import { coursePricingTypeLabels, courseTypeLabels, formatVndAmount } from './contentLabels'
-import { canSubmitCourse, countLessons, countQuestions, isPendingRevision, mergeLessonAudio } from './contentUtils'
+import { canDeleteCourse, canSubmitCourse, countLessons, countQuestions, isPendingRevision, mergeLessonAudio, supportsRevisionEditing } from './contentUtils'
 
 const cardSoftClassName = 'border-indigo-100 bg-white/95 shadow-sm shadow-indigo-100/60'
 
@@ -559,7 +559,7 @@ export function TeacherCourseBuilderPage() {
                     {currentCourse.topics.length} chủ đề · {countLessons(currentCourse)} bài học · {countQuestions(currentCourse)} câu hỏi
                   </p>
                 </div>
-                {editable ? (
+                {editable && canDeleteCourse(currentCourse) ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button variant="destructive" disabled={busy} onClick={() => setDeleteCourseDialogOpen(true)}>
                       <Trash2 data-icon="inline-start" aria-hidden="true" />
@@ -677,7 +677,7 @@ export function TeacherCourseBuilderPage() {
               <AlertDescription>Bản nháp đang chờ duyệt.</AlertDescription>
             </Alert>
           ) : null}
-          {currentCourse.status === 'APPROVED' &&
+          {supportsRevisionEditing(currentCourse.status) &&
           (currentCourse.hasEditableRevision ||
             currentCourse.latestRevisionStatus === 'DRAFT' ||
             currentCourse.latestRevisionStatus === 'REJECTED') ? (

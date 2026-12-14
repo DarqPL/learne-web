@@ -3,9 +3,11 @@ import type {
   ApiMessageResponse,
   CourseSubmission,
   CourseImportResponse,
+  CourseVisibilityRequestRequest,
   TeacherCourse,
   TeacherCourseCoverState,
   TeacherCourseRequest,
+  TeacherCourseVisibilityRequest,
   TeacherLesson,
   TeacherLessonRequest,
   TeacherQuestion,
@@ -123,6 +125,14 @@ export function getLatestCourseSubmission(courseId: number, signal?: AbortSignal
 
 export function createEditRevision(courseId: number) {
   return http.post<TeacherCourse>(`${base}/courses/${courseId}/edit-revision`)
+}
+
+export function createCourseVisibilityRequest(courseId: number, payload: CourseVisibilityRequestRequest) {
+  return http.post<TeacherCourseVisibilityRequest>(`${base}/courses/${courseId}/visibility-requests`, payload)
+}
+
+export function cancelCourseVisibilityRequest(courseId: number, requestId: number) {
+  return http.delete<TeacherCourseVisibilityRequest>(`${base}/courses/${courseId}/visibility-requests/${requestId}`)
 }
 
 export function downloadCourseTemplate() {

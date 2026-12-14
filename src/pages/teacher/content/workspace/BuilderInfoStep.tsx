@@ -61,7 +61,7 @@ export function BuilderInfoStep({
               </div>
             ) : (
               <p className="rounded-xl border border-dashed border-indigo-200 p-4 text-sm text-muted-foreground">
-                Khóa học đang ở trạng thái chỉ đọc. Bạn không thể chỉnh sửa nội dung khi khóa học đang chờ duyệt, đã duyệt hoặc đã ẩn.
+                Khóa học đang ở trạng thái chỉ đọc. Bạn không thể chỉnh sửa trực tiếp nội dung đã duyệt hoặc đã ẩn; hãy tạo bản nháp chỉnh sửa để cập nhật nội dung.
               </p>
             )}
           </CardContent>

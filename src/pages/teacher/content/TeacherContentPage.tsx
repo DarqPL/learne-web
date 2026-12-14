@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronLeft, ChevronRight, Info, Pencil, Plus, Search, Send, Trash2, TriangleAlert } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff, Info, Pencil, Plus, Search, Send, Trash2, TriangleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/shadcn/ui/alert'
+import { Badge } from '@/components/shadcn/ui/badge'
 import { Button } from '@/components/shadcn/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/ui/card'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/shadcn/ui/dialog'
@@ -12,13 +13,36 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Skeleton } from '@/components/shadcn/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shadcn/ui/table'
 import { getApiErrorMessage } from '../../../lib/api/client'
-import { createEditRevision, createTeacherCourse, deleteTeacherCourse, listTeacherCourses, submitTeacherCourse } from '../../../lib/api/teacherContentApi'
-import type { ContentStatus, TeacherCourse, TeacherCourseRequest } from '../../../lib/api/types'
+import {
+  cancelCourseVisibilityRequest,
+  createCourseVisibilityRequest,
+  createEditRevision,
+  createTeacherCourse,
+  deleteTeacherCourse,
+  listTeacherCourses,
+  submitTeacherCourse,
+} from '../../../lib/api/teacherContentApi'
+import type {
+  ContentStatus,
+  CourseVisibilityRequestType,
+  TeacherCourse,
+  TeacherCourseRequest,
+  TeacherCourseVisibilityRequest,
+} from '../../../lib/api/types'
 import { CourseBadge } from '../../../components/course/CourseBadge'
 import { CourseForm } from './CourseForm'
 import { CourseImportExportPanel } from './CourseImportExportPanel'
+import { CourseVisibilityRequestDialog } from './CourseVisibilityRequestDialog'
 import { contentStatusLabels, coursePriceStatusLabels, formatVndAmount } from './contentLabels'
-import { getContentEditingState, canSubmitCourse, countLessons, countQuestions, type ContentEditingState } from './contentUtils'
+import {
+  canDeleteCourse,
+  canSubmitCourse,
+  countLessons,
+  countQuestions,
+  getContentEditingState,
+  supportsRevisionEditing,
+  type ContentEditingState,
+} from './contentUtils'
 import { useCourseSubmission } from './useCourseSubmission'
 import { CourseSubmissionStatus } from './CourseSubmissionStatus'
 
@@ -31,6 +55,11 @@ const statusFilterOptions = Object.keys(contentStatusLabels) as ContentStatus[]
 const skeletonRows = [0, 1, 2]
 
 const PAGE_SIZE = 10
+
+const visibilityRequestTypeLabels: Record<CourseVisibilityRequestType, string> = {
+  HIDE: 'ẩn khóa học',
+  SHOW: 'hiện lại khóa học',
+}
 
 function formatCourseContent(course: TeacherCourse) {
   return `${course.topics.length} chủ đề · ${countLessons(course)} bài học · ${countQuestions(course)} câu hỏi`
@@ -50,6 +79,7 @@ export function TeacherContentPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
   const [deleteTarget, setDeleteTarget] = useState<TeacherCourse | null>(null)
+  const [visibilityTarget, setVisibilityTarget] = useState<{ course: TeacherCourse; type: CourseVisibilityRequestType } | null>(null)
   const [page, setPage] = useState(0)
   const [cursorStack, setCursorStack] = useState<(string | undefined)[]>([undefined])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
@@ -59,6 +89,14 @@ export function TeacherContentPage() {
   const courseEditingStates = new Map((courses ?? []).map((course) => [course.id, getContentEditingState(course)]))
   const currentDeleteTarget = courses?.find((course) => course.id === deleteTarget?.id)
   const deleteEditingState: ContentEditingState = (currentDeleteTarget && courseEditingStates.get(currentDeleteTarget.id)) ?? { kind: 'read-only', reason: 'Khóa học không còn trong danh sách hiện tại.' }
+  const canDeleteTarget = currentDeleteTarget ? canDeleteCourse(currentDeleteTarget) : false
+  const deleteBlockedReason = canDeleteTarget
+    ? null
+    : currentDeleteTarget?.status === 'HIDDEN'
+      ? 'Khóa học đã ẩn không thể xóa. Hãy gửi yêu cầu hiện lại nếu cần.'
+      : deleteEditingState.kind === 'editable'
+        ? 'Khóa học không thể xóa ở trạng thái hiện tại.'
+        : deleteEditingState.reason
 
   useEffect(() => {
     const version = ++requestVersion.current
@@ -174,7 +212,7 @@ export function TeacherContentPage() {
   }
 
   const handleDeleteCourse = async () => {
-    if (!currentDeleteTarget || deleteEditingState.kind !== 'editable' || action !== null) return
+    if (!currentDeleteTarget || !canDeleteTarget || action !== null) return
     const target = currentDeleteTarget
     setAction(`delete-${target.id}`)
     setError(null)
@@ -193,9 +231,56 @@ export function TeacherContentPage() {
     }
   }
 
+  const applyVisibilityRequest = (courseId: number, request: TeacherCourseVisibilityRequest) => {
+    ++requestVersion.current
+    setCourses((current) =>
+      current?.map((course) => (course.id === courseId ? { ...course, latestVisibilityRequest: request } : course)) ?? current,
+    )
+  }
+
+  const handleCreateVisibilityRequest = async (reason: string) => {
+    if (!visibilityTarget || action !== null) return false
+    const { course, type } = visibilityTarget
+    setAction(`visibility-${course.id}`)
+    setError(null)
+    setInfo(null)
+    try {
+      const response = await createCourseVisibilityRequest(course.id, { type, reason })
+      applyVisibilityRequest(course.id, response.data)
+      setVisibilityTarget(null)
+      setInfo(`Đã gửi yêu cầu ${visibilityRequestTypeLabels[type]}.`)
+      return true
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Không thể gửi yêu cầu ẩn/hiện khóa học.'))
+      if ((err as { response?: { status?: number } }).response?.status === 409) {
+        setVisibilityTarget(null)
+        await refreshCourses().catch(() => undefined)
+      }
+      return false
+    } finally {
+      setAction(null)
+    }
+  }
+
+  const handleCancelVisibilityRequest = async (course: TeacherCourse, request: TeacherCourseVisibilityRequest) => {
+    if (action !== null) return
+    setAction(`cancel-visibility-${course.id}`)
+    setError(null)
+    setInfo(null)
+    try {
+      const response = await cancelCourseVisibilityRequest(course.id, request.id)
+      applyVisibilityRequest(course.id, response.data)
+      setInfo('Đã hủy yêu cầu ẩn/hiện khóa học.')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Không thể hủy yêu cầu ẩn/hiện khóa học.'))
+      if ((err as { response?: { status?: number } }).response?.status === 409) await refreshCourses().catch(() => undefined)
+    } finally {
+      setAction(null)
+    }
+  }
+
   const filteredCourses = courses ?? []
   const pagedCourses = filteredCourses
-
   async function loadTeacherPage(cursor: string | undefined, targetPage: number) {
     const version = ++requestVersion.current
     const { searchQuery, statusFilter } = currentFilters.current
@@ -421,6 +506,8 @@ export function TeacherContentPage() {
                 {pagedCourses.map((course) => {
                   const editingState = courseEditingStates.get(course.id)!
                   const submittable = editingState.kind === 'editable' && canSubmitCourse(course)
+                  const latestVisibilityRequest = course.latestVisibilityRequest ?? null
+                  const visibilityPending = latestVisibilityRequest?.status === 'PENDING'
                   return (
                     <TableRow key={course.id}>
                       <TableCell className="whitespace-normal">
@@ -450,8 +537,20 @@ export function TeacherContentPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <CourseBadge kind="status" value={course.status} />
-                        <SubmissionTracker course={course} onTerminal={refreshCourses} />
+                        <div className="flex flex-col items-start gap-1">
+                          <CourseBadge kind="status" value={course.status} />
+                          {visibilityPending ? (
+                            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+                              Đang chờ duyệt ẩn/hiện
+                            </Badge>
+                          ) : null}
+                          {latestVisibilityRequest?.status === 'REJECTED' && latestVisibilityRequest.decisionReason ? (
+                            <span className="text-xs text-red-600">
+                              Yêu cầu {visibilityRequestTypeLabels[latestVisibilityRequest.type]} bị từ chối: {latestVisibilityRequest.decisionReason}
+                            </span>
+                          ) : null}
+                          <SubmissionTracker course={course} onTerminal={refreshCourses} />
+                        </div>
                       </TableCell>
                       <TableCell className="whitespace-normal">
                         <span className="text-sm text-muted-foreground">{formatCourseContent(course)}</span>
@@ -468,7 +567,7 @@ export function TeacherContentPage() {
                               <Link to={`/teacher/content/courses/${course.id}`}>Tiếp tục sửa bản nháp</Link>
                             </Button>
                           ) : null}
-                          {course.status === 'APPROVED' && !course.hasEditableRevision ? (
+                          {supportsRevisionEditing(course.status) && !course.hasEditableRevision ? (
                             <Button
                               size="sm"
                               variant="outline"
@@ -478,6 +577,42 @@ export function TeacherContentPage() {
                               onClick={() => void handleCreateEditRevision(course)}
                             >
                               Tạo bản nháp chỉnh sửa
+                            </Button>
+                          ) : null}
+                          {course.status === 'APPROVED' && !visibilityPending ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              title="Ẩn khóa học"
+                              disabled={busy}
+                              onClick={() => setVisibilityTarget({ course, type: 'HIDE' })}
+                            >
+                              <EyeOff data-icon="inline-start" aria-hidden="true" />
+                              Ẩn khóa học
+                            </Button>
+                          ) : null}
+                          {course.status === 'HIDDEN' && !visibilityPending ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              title="Yêu cầu hiện lại"
+                              disabled={busy}
+                              onClick={() => setVisibilityTarget({ course, type: 'SHOW' })}
+                            >
+                              <Eye data-icon="inline-start" aria-hidden="true" />
+                              Yêu cầu hiện lại
+                            </Button>
+                          ) : null}
+                          {visibilityPending && latestVisibilityRequest ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              title="Hủy yêu cầu"
+                              disabled={busy}
+                              loading={action === `cancel-visibility-${course.id}`}
+                              onClick={() => void handleCancelVisibilityRequest(course, latestVisibilityRequest)}
+                            >
+                              Hủy yêu cầu
                             </Button>
                           ) : null}
                           {submittable ? (
@@ -499,7 +634,7 @@ export function TeacherContentPage() {
                             variant="destructive"
                             title="Xóa"
                             aria-label={`Xóa khóa học ${course.name}`}
-                            disabled={busy || editingState.kind !== 'editable'}
+                            disabled={busy || !canDeleteCourse(course)}
                             onClick={() => setDeleteTarget(course)}
                             className="size-8"
                           >
@@ -579,20 +714,33 @@ export function TeacherContentPage() {
               </div>
             </div>
           </DialogHeader>
-          {deleteEditingState.kind !== 'editable' ? <p role="status" className="text-sm text-muted-foreground">{deleteEditingState.reason}</p> : null}
+          {deleteBlockedReason ? <p role="status" className="text-sm text-muted-foreground">{deleteBlockedReason}</p> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" disabled={busy}>
                 Hủy
               </Button>
             </DialogClose>
-            <Button variant="destructive" disabled={busy || deleteEditingState.kind !== 'editable'} loading={deleteActionKey !== null && action === deleteActionKey} onClick={() => void handleDeleteCourse()}>
+            <Button variant="destructive" disabled={busy || !canDeleteTarget} loading={deleteActionKey !== null && action === deleteActionKey} onClick={() => void handleDeleteCourse()}>
               <Trash2 data-icon="inline-start" aria-hidden="true" />
               Xóa khóa học
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {visibilityTarget ? (
+        <CourseVisibilityRequestDialog
+          open
+          type={visibilityTarget.type}
+          courseName={visibilityTarget.course.name}
+          loading={action === `visibility-${visibilityTarget.course.id}`}
+          onOpenChange={(open) => {
+            if (!open && action === null) setVisibilityTarget(null)
+          }}
+          onSubmit={handleCreateVisibilityRequest}
+        />
+      ) : null}
     </div>
   )
 }
