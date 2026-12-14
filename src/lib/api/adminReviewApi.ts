@@ -1,5 +1,6 @@
 import { http } from './client'
 import type {
+  AdminContentPendingCounts,
   AdminCourseCoverReviewDetail,
   AdminCourseCoverReviewSummary,
   AdminCourseVisibilityRequest,
@@ -10,6 +11,10 @@ import type {
 } from './types'
 
 const base = '/api/admin/content'
+
+export function getAdminContentPendingCounts() {
+  return http.get<AdminContentPendingCounts>(`${base}/pending-counts`)
+}
 
 export function listPendingReviewCourses() {
   return http.get<AdminReviewCourseSummary[]>(`${base}/courses/pending`)

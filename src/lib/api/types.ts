@@ -420,6 +420,12 @@ export interface CourseVisibilityRequestRequest {
   reason: string
 }
 
+export interface AdminContentPendingCounts {
+  courses: number
+  covers: number
+  visibilityRequests: number
+}
+
 export type CourseRevisionStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED'
 
 export type CourseType =

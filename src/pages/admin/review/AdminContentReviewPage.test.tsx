@@ -6,6 +6,7 @@ import {
   approveCourseCoverReview,
   approveCourseVisibilityRequest,
   approveReviewCourse,
+  getAdminContentPendingCounts,
   getCourseCoverReview,
   getReviewCourse,
   listPendingCourseCoverReviews,
@@ -35,6 +36,7 @@ vi.mock('../../../lib/api/adminReviewApi', () => ({
   listPendingCourseVisibilityRequests: vi.fn(),
   approveCourseVisibilityRequest: vi.fn(),
   rejectCourseVisibilityRequest: vi.fn(),
+  getAdminContentPendingCounts: vi.fn(),
 }))
 
 const mockedList = vi.mocked(listPendingReviewCourses)
@@ -48,6 +50,7 @@ const mockedCoverReject = vi.mocked(rejectCourseCoverReview)
 const mockedVisibilityList = vi.mocked(listPendingCourseVisibilityRequests)
 const mockedVisibilityApprove = vi.mocked(approveCourseVisibilityRequest)
 const mockedVisibilityReject = vi.mocked(rejectCourseVisibilityRequest)
+const mockedPendingCounts = vi.mocked(getAdminContentPendingCounts)
 
 function makeSummary(overrides: Partial<AdminReviewCourseSummary> = {}): AdminReviewCourseSummary {
   return {
@@ -182,6 +185,10 @@ function apiVisibilityList(data: AdminCourseVisibilityRequest[]) {
   return { data } as Awaited<ReturnType<typeof listPendingCourseVisibilityRequests>>
 }
 
+function apiPendingCounts(counts: { courses: number; covers: number; visibilityRequests: number }) {
+  return { data: counts } as Awaited<ReturnType<typeof getAdminContentPendingCounts>>
+}
+
 function apiVisibilityDecision(data: AdminCourseVisibilityRequest) {
   return { data } as Awaited<ReturnType<typeof approveCourseVisibilityRequest>>
 }
@@ -263,12 +270,55 @@ describe('AdminContentReviewPage shadcn sync', () => {
     mockedVisibilityList.mockReset()
     mockedVisibilityApprove.mockReset()
     mockedVisibilityReject.mockReset()
+    mockedPendingCounts.mockReset()
+    mockedPendingCounts.mockResolvedValue(apiPendingCounts({ courses: 0, covers: 0, visibilityRequests: 0 }))
     mockedApprove.mockResolvedValue(apiDetail(makeDetail()) as never)
     mockedReject.mockResolvedValue(apiDetail(makeDetail()) as never)
     mockedCoverApprove.mockResolvedValue(apiCoverDetail(makeCoverDetail({ status: 'APPROVED' })))
     mockedCoverReject.mockResolvedValue(apiCoverDetail(makeCoverDetail({ status: 'REJECTED' })))
     mockedVisibilityApprove.mockResolvedValue(apiVisibilityDecision(makeVisibilityRequest({ status: 'APPROVED' })))
     mockedVisibilityReject.mockResolvedValue(apiVisibilityDecision(makeVisibilityRequest({ status: 'REJECTED' })))
+  })
+
+  it('shows pending counts only on queue buttons with requests', async () => {
+    mockedList.mockResolvedValue(apiList([]))
+    mockedPendingCounts.mockResolvedValue(apiPendingCounts({ courses: 2, covers: 0, visibilityRequests: 3 }))
+
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: /Khóa học.*2/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kiểm duyệt ảnh bìa' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Yêu cầu ẩn\/hiện khóa học.*3/ })).toBeInTheDocument()
+  })
+
+  it('shows the cover review count when covers are pending', async () => {
+    mockedList.mockResolvedValue(apiList([]))
+    mockedPendingCounts.mockResolvedValue(apiPendingCounts({ courses: 0, covers: 1, visibilityRequests: 0 }))
+
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: /Kiểm duyệt ảnh bìa.*1/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Khóa học' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Yêu cầu ẩn/hiện khóa học' })).toBeInTheDocument()
+  })
+
+  it('refreshes pending counts after a moderation decision', async () => {
+    mockedList
+      .mockResolvedValueOnce(apiList([makeSummary({ id: 1, name: 'Khoa hoc A1 co ban' })]))
+      .mockResolvedValueOnce(apiList([]))
+    mockedDetail.mockResolvedValue(apiDetail(makeDetail({ id: 1, name: 'Khoa hoc A1 co ban' })))
+    mockedPendingCounts
+      .mockResolvedValueOnce(apiPendingCounts({ courses: 1, covers: 0, visibilityRequests: 0 }))
+      .mockResolvedValueOnce(apiPendingCounts({ courses: 0, covers: 0, visibilityRequests: 0 }))
+
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Khoa hoc A1 co ban' })
+    fireEvent.click(screen.getByRole('button', { name: 'Duyệt khóa học' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Duyệt$/ }))
+
+    await waitFor(() => expect(mockedPendingCounts).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('button', { name: 'Khóa học' })).toBeInTheDocument()
   })
 
   it('shows shadcn skeletons while loading the pending list', () => {

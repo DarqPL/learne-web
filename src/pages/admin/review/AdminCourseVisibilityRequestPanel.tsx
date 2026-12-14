@@ -53,7 +53,7 @@ function pricingLabel(pricingType: AdminCourseVisibilityRequest['pricingType']):
   return pricingType === 'PAID' ? 'Trả phí' : 'Miễn phí'
 }
 
-export function AdminCourseVisibilityRequestPanel() {
+export function AdminCourseVisibilityRequestPanel({ onPendingChanged }: { onPendingChanged?: () => void }) {
   const [requests, setRequests] = useState<AdminCourseVisibilityRequest[] | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -137,6 +137,7 @@ export function AdminCourseVisibilityRequestPanel() {
         setShowRejectForm(false)
         setApproveOpen(false)
         await loadQueue()
+        onPendingChanged?.()
       } catch (approveFailure) {
         if (mountedRef.current) {
           setApproveError(getApiErrorMessage(approveFailure, 'Không thể xử lý yêu cầu ẩn/hiện khóa học.'))
@@ -162,6 +163,7 @@ export function AdminCourseVisibilityRequestPanel() {
       setInfo(`Đã từ chối yêu cầu ${copy.resultLabel} khóa học.`)
       setShowRejectForm(false)
       await loadQueue()
+      onPendingChanged?.()
     } catch (rejectFailure) {
       if (mountedRef.current) {
         setError(getApiErrorMessage(rejectFailure, 'Không thể xử lý yêu cầu ẩn/hiện khóa học.'))
