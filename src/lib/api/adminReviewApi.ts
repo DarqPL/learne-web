@@ -1,7 +1,9 @@
 import { http } from './client'
 import type {
+  AdminContentPendingCounts,
   AdminCourseCoverReviewDetail,
   AdminCourseCoverReviewSummary,
+  AdminCourseVisibilityRequest,
   AdminReviewCourseDetail,
   AdminReviewCourseSummary,
   CursorPage,
@@ -9,6 +11,10 @@ import type {
 } from './types'
 
 const base = '/api/admin/content'
+
+export function getAdminContentPendingCounts() {
+  return http.get<AdminContentPendingCounts>(`${base}/pending-counts`)
+}
 
 export function listPendingReviewCourses() {
   return http.get<AdminReviewCourseSummary[]>(`${base}/courses/pending`)
@@ -40,4 +46,16 @@ export function approveCourseCoverReview(reviewId: number) {
 
 export function rejectCourseCoverReview(reviewId: number, payload: RejectContentRequest) {
   return http.post<AdminCourseCoverReviewDetail>(`${base}/course-covers/${reviewId}/reject`, payload)
+}
+
+export function listPendingCourseVisibilityRequests() {
+  return http.get<AdminCourseVisibilityRequest[]>(`${base}/course-visibility-requests/pending`)
+}
+
+export function approveCourseVisibilityRequest(requestId: number) {
+  return http.post<AdminCourseVisibilityRequest>(`${base}/course-visibility-requests/${requestId}/approve`, {})
+}
+
+export function rejectCourseVisibilityRequest(requestId: number, payload: RejectContentRequest) {
+  return http.post<AdminCourseVisibilityRequest>(`${base}/course-visibility-requests/${requestId}/reject`, payload)
 }

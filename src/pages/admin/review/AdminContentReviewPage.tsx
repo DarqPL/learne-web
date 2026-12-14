@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, XCircle } from 'lucide-react'
 import { getApiErrorMessage } from '../../../lib/api/client'
-import { approveReviewCourse, getReviewCourse, listPendingReviewCourses, rejectReviewCourse } from '../../../lib/api/adminReviewApi'
-import type { AdminReviewCourseDetail, AdminReviewCourseSummary, AdminReviewLesson, CoursePricingType } from '../../../lib/api/types'
+import {
+  approveReviewCourse,
+  getAdminContentPendingCounts,
+  getReviewCourse,
+  listPendingReviewCourses,
+  rejectReviewCourse,
+} from '../../../lib/api/adminReviewApi'
+import type {
+  AdminContentPendingCounts,
+  AdminReviewCourseDetail,
+  AdminReviewCourseSummary,
+  AdminReviewLesson,
+  CoursePricingType,
+} from '../../../lib/api/types'
 import { CourseCoverImage } from '../../../components/course/CourseCoverImage'
 import {
   AlertDialog,
@@ -27,6 +39,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/shadcn/ui/skeleton'
 import { RejectCourseForm } from './RejectCourseForm'
 import { AdminCourseCoverReviewPanel } from './AdminCourseCoverReviewPanel'
+import { AdminCourseVisibilityRequestPanel } from './AdminCourseVisibilityRequestPanel'
 import { reviewCourseTypeLabels, reviewQuestionTypeLabels, reviewSkillTypeLabels, reviewStatusLabels, reviewStatusStyles } from './adminReviewLabels'
 import { countReviewLessons, countReviewQuestions, formatReviewDate } from './adminReviewUtils'
 
@@ -47,6 +60,18 @@ function pricingLabel(pricingType: CoursePricingType): string {
   return pricingType === 'PAID' ? 'Trả phí' : 'Miễn phí'
 }
 
+function PendingCountBadge({ count }: { count: number | undefined }) {
+  if (!count || count <= 0) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-semibold leading-5 text-white"
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
 export function AdminContentReviewPage() {
   const [courses, setCourses] = useState<AdminReviewCourseSummary[] | null>(null)
   const [selectedCourse, setSelectedCourse] = useState<AdminReviewCourseDetail | null>(null)
@@ -58,13 +83,31 @@ export function AdminContentReviewPage() {
   const [approveProcessing, setApproveProcessing] = useState(false)
   const [showRejectForm, setShowRejectForm] = useState(false)
   const [lessonDetail, setLessonDetail] = useState<AdminReviewLesson | null>(null)
-  const [activeQueue, setActiveQueue] = useState<'courses' | 'covers'>('courses')
+  const [activeQueue, setActiveQueue] = useState<'courses' | 'covers' | 'visibility'>('courses')
+  const [pendingCounts, setPendingCounts] = useState<AdminContentPendingCounts | null>(null)
   const mountedRef = useRef(false)
   const detailRequestIdRef = useRef(0)
+
+  const refreshCounts = async () => {
+    try {
+      const response = await getAdminContentPendingCounts()
+      if (mountedRef.current) setPendingCounts(response.data)
+    } catch {
+      // Counts are a non-blocking badge; keep the last known values on failure.
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
     mountedRef.current = true
+    void (async () => {
+      try {
+        const countResponse = await getAdminContentPendingCounts()
+        if (!cancelled) setPendingCounts(countResponse.data)
+      } catch {
+        // Counts are a non-blocking badge; keep the last known values on failure.
+      }
+    })()
     void (async () => {
       try {
         const response = await listPendingReviewCourses()
@@ -105,6 +148,7 @@ export function AdminContentReviewPage() {
     if (!mountedRef.current) return
 
     setCourses(pendingCourses)
+    void refreshCounts()
 
     const nextCourseId = nextSelectedId ?? pendingCourses[0]?.id ?? null
     if (nextCourseId === null) {
@@ -229,21 +273,43 @@ export function AdminContentReviewPage() {
           type="button"
           variant={activeQueue === 'courses' ? 'default' : 'outline'}
           aria-pressed={activeQueue === 'courses'}
+          aria-label={pendingCounts && pendingCounts.courses > 0 ? `Khóa học, ${pendingCounts.courses} đang chờ` : undefined}
           onClick={() => setActiveQueue('courses')}
         >
           Khóa học
+          <PendingCountBadge count={pendingCounts?.courses} />
         </Button>
         <Button
           type="button"
           variant={activeQueue === 'covers' ? 'default' : 'outline'}
           aria-pressed={activeQueue === 'covers'}
+          aria-label={pendingCounts && pendingCounts.covers > 0 ? `Kiểm duyệt ảnh bìa, ${pendingCounts.covers} đang chờ` : undefined}
           onClick={() => setActiveQueue('covers')}
         >
           Kiểm duyệt ảnh bìa
+          <PendingCountBadge count={pendingCounts?.covers} />
+        </Button>
+        <Button
+          type="button"
+          variant={activeQueue === 'visibility' ? 'default' : 'outline'}
+          aria-pressed={activeQueue === 'visibility'}
+          aria-label={
+            pendingCounts && pendingCounts.visibilityRequests > 0
+              ? `Yêu cầu ẩn/hiện khóa học, ${pendingCounts.visibilityRequests} đang chờ`
+              : undefined
+          }
+          onClick={() => setActiveQueue('visibility')}
+        >
+          Yêu cầu ẩn/hiện khóa học
+          <PendingCountBadge count={pendingCounts?.visibilityRequests} />
         </Button>
       </div>
 
-      {activeQueue === 'covers' ? <AdminCourseCoverReviewPanel /> : (
+      {activeQueue === 'covers' ? (
+        <AdminCourseCoverReviewPanel onPendingChanged={() => void refreshCounts()} />
+      ) : activeQueue === 'visibility' ? (
+        <AdminCourseVisibilityRequestPanel onPendingChanged={() => void refreshCounts()} />
+      ) : (
       <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
         <aside className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:sticky lg:top-24 lg:self-start">
           <div className="sticky top-0 z-10 border-b border-gray-200 bg-white px-5 py-4">

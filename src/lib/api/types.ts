@@ -377,6 +377,55 @@ export interface AdminTeacher {
 
 export type ContentStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'HIDDEN'
 
+export type CourseVisibilityRequestType = 'HIDE' | 'SHOW'
+
+export type CourseVisibilityRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+
+export interface TeacherCourseVisibilityRequest {
+  id: number
+  courseId: number
+  type: CourseVisibilityRequestType
+  status: CourseVisibilityRequestStatus
+  reason: string
+  decisionReason: string | null
+  requestedAt: string
+  decidedAt: string | null
+}
+
+export interface AdminCourseVisibilityRequest {
+  id: number
+  courseId: number
+  courseName: string
+  courseDescription: string | null
+  courseLevel: string
+  courseType: CourseType
+  pricingType: CoursePricingType
+  priceAmountVnd: number | null
+  courseStatus: ContentStatus
+  publishedAt: string | null
+  teacherId: number
+  teacherName: string
+  teacherEmail: string
+  type: CourseVisibilityRequestType
+  status: CourseVisibilityRequestStatus
+  reason: string
+  decisionReason: string | null
+  requestedAt: string
+  decidedAt: string | null
+  decidedByName: string | null
+}
+
+export interface CourseVisibilityRequestRequest {
+  type: CourseVisibilityRequestType
+  reason: string
+}
+
+export interface AdminContentPendingCounts {
+  courses: number
+  covers: number
+  visibilityRequests: number
+}
+
 export type CourseRevisionStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED'
 
 export type CourseType =
@@ -477,6 +526,8 @@ export interface TeacherCourse {
   proposedPriceAmountVnd: number | null
   priceStatus: CoursePriceStatus
   imageUrl?: string | null
+  latestVisibilityRequest?: TeacherCourseVisibilityRequest | null
+  hiddenAt?: string | null
   topics: TeacherTopic[]
 }
 

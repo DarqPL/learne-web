@@ -105,6 +105,8 @@ function makeCourse(overrides: Partial<TeacherCourse> = {}): TeacherCourse {
     priceAmountVnd: null,
     proposedPriceAmountVnd: null,
     priceStatus: 'NONE',
+    latestVisibilityRequest: null,
+    hiddenAt: null,
     topics: [],
     ...overrides,
   }
@@ -335,11 +337,28 @@ describe('TeacherCourseBuilderPage edit revisions', () => {
     expect(await screen.findByText('Bản nháp đang chờ duyệt.')).toBeInTheDocument()
     expect(
       await screen.findByText(
-        'Khóa học đang ở trạng thái chỉ đọc. Bạn không thể chỉnh sửa nội dung khi khóa học đang chờ duyệt, đã duyệt hoặc đã ẩn.',
+        'Khóa học đang ở trạng thái chỉ đọc. Bạn không thể chỉnh sửa trực tiếp nội dung đã duyệt hoặc đã ẩn; hãy tạo bản nháp chỉnh sửa để cập nhật nội dung.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Lưu khóa học' })).not.toBeInTheDocument()
     expect(screen.getByText('Tải ảnh bìa')).toBeInTheDocument()
+  })
+
+  it('keeps a hidden course editable when it has an editable revision', async () => {
+    mockedGetTeacherCourse.mockResolvedValue({
+      data: makeCourse({
+        status: 'HIDDEN',
+        hiddenAt: '2026-12-10T08:00:00Z',
+        hasEditableRevision: true,
+        latestRevisionStatus: 'DRAFT',
+      }),
+    } as AxiosResponse<never> as Awaited<ReturnType<typeof getTeacherCourse>>)
+
+    renderBuilderPage()
+
+    expect(await screen.findByText(/Đang sửa bản nháp/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Lưu khóa học' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xóa khóa học' })).not.toBeInTheDocument()
   })
 
   it('submits a revision cover without publishing it and keeps public removal immediate', async () => {

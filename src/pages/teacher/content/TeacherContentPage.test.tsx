@@ -3,10 +3,20 @@ import { MemoryRouter } from 'react-router-dom'
 import type { AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TeacherContentPage } from './TeacherContentPage'
-import { createEditRevision, listTeacherCourses, submitTeacherCourse, getCourseSubmission, deleteTeacherCourse } from '../../../lib/api/teacherContentApi'
-import type { TeacherCourse } from '../../../lib/api/types'
+import {
+  cancelCourseVisibilityRequest,
+  createCourseVisibilityRequest,
+  createEditRevision,
+  listTeacherCourses,
+  submitTeacherCourse,
+  getCourseSubmission,
+  deleteTeacherCourse,
+} from '../../../lib/api/teacherContentApi'
+import type { TeacherCourse, TeacherCourseVisibilityRequest } from '../../../lib/api/types'
 
 vi.mock('../../../lib/api/teacherContentApi', () => ({
+  cancelCourseVisibilityRequest: vi.fn(),
+  createCourseVisibilityRequest: vi.fn(),
   createEditRevision: vi.fn(),
   createTeacherCourse: vi.fn(),
   deleteTeacherCourse: vi.fn(),
@@ -20,6 +30,8 @@ vi.mock('../../../lib/api/teacherContentApi', () => ({
 
 const mockedListTeacherCourses = vi.mocked(listTeacherCourses)
 const mockedCreateEditRevision = vi.mocked(createEditRevision)
+const mockedCreateCourseVisibilityRequest = vi.mocked(createCourseVisibilityRequest)
+const mockedCancelCourseVisibilityRequest = vi.mocked(cancelCourseVisibilityRequest)
 
 function makeCourse(overrides: Partial<TeacherCourse> = {}): TeacherCourse {
   return {
@@ -38,7 +50,23 @@ function makeCourse(overrides: Partial<TeacherCourse> = {}): TeacherCourse {
     priceAmountVnd: null,
     proposedPriceAmountVnd: null,
     priceStatus: 'NONE',
+    latestVisibilityRequest: null,
+    hiddenAt: null,
     topics: [],
+    ...overrides,
+  }
+}
+
+function makeVisibilityRequest(overrides: Partial<TeacherCourseVisibilityRequest> = {}): TeacherCourseVisibilityRequest {
+  return {
+    id: 5,
+    courseId: 1,
+    type: 'HIDE',
+    status: 'PENDING',
+    reason: 'Retired course',
+    decisionReason: null,
+    requestedAt: '2026-12-14T08:00:00Z',
+    decidedAt: null,
     ...overrides,
   }
 }
@@ -255,5 +283,125 @@ describe('TeacherContentPage edit revisions', () => {
     expect(screen.getByText('Ngữ pháp', { selector: '[data-slot="course-badge"]' })).toHaveClass('bg-violet-50', 'text-violet-700')
     expect(screen.getByText('B1', { selector: '[data-slot="course-badge"]' })).toHaveClass('bg-cyan-50', 'text-cyan-700')
     expect(screen.getByText('Trả phí', { selector: '[data-slot="course-badge"]' })).toHaveClass('bg-teal-50', 'text-teal-700')
+  })
+})
+
+describe('TeacherContentPage visibility requests', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('submits a hide request with the entered reason', async () => {
+    mockedListTeacherCourses.mockResolvedValue(listResponse([makeCourse()]))
+    mockedCreateCourseVisibilityRequest.mockResolvedValue({
+      data: makeVisibilityRequest({ id: 7, reason: 'Retired course' }),
+    } as AxiosResponse<never> as Awaited<ReturnType<typeof createCourseVisibilityRequest>>)
+
+    renderContentPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ẩn khóa học' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ẩn khóa học' })
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Retired course' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }))
+
+    await waitFor(() => expect(mockedCreateCourseVisibilityRequest).toHaveBeenCalledWith(1, { type: 'HIDE', reason: 'Retired course' }))
+    expect(await screen.findByText('Đã gửi yêu cầu ẩn khóa học.')).toBeInTheDocument()
+    expect(await screen.findByText('Đang chờ duyệt ẩn/hiện')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ẩn khóa học' })).not.toBeInTheDocument()
+  })
+
+  it('does not allow a blank reason', async () => {
+    mockedListTeacherCourses.mockResolvedValue(listResponse([makeCourse()]))
+
+    renderContentPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ẩn khóa học' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ẩn khóa học' })
+    const submit = within(dialog).getByRole('button', { name: 'Gửi yêu cầu' })
+    expect(submit).toBeDisabled()
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: '   ' } })
+    expect(submit).toBeDisabled()
+    fireEvent.click(submit)
+
+    expect(mockedCreateCourseVisibilityRequest).not.toHaveBeenCalled()
+  })
+
+  it('keeps the dialog open and preserves the reason when submission fails', async () => {
+    mockedListTeacherCourses.mockResolvedValue(listResponse([makeCourse()]))
+    mockedCreateCourseVisibilityRequest.mockRejectedValue(new Error('network down'))
+
+    renderContentPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ẩn khóa học' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ẩn khóa học' })
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Retired course pending notice' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }))
+
+    expect(await screen.findByText('Không thể gửi yêu cầu ẩn/hiện khóa học.')).toBeInTheDocument()
+    const reopenedDialog = screen.getByRole('dialog', { name: 'Ẩn khóa học' })
+    expect(reopenedDialog).toBeInTheDocument()
+    expect(within(reopenedDialog).getByLabelText('Lý do')).toHaveValue('Retired course pending notice')
+    await waitFor(() => expect(within(reopenedDialog).getByRole('button', { name: 'Gửi yêu cầu' })).toBeEnabled())
+  })
+
+  it('shows the pending-request state and cancels it', async () => {
+    mockedListTeacherCourses.mockResolvedValue(
+      listResponse([makeCourse({ latestVisibilityRequest: makeVisibilityRequest({ id: 9, status: 'PENDING' }) })]),
+    )
+    mockedCancelCourseVisibilityRequest.mockResolvedValue({
+      data: makeVisibilityRequest({ id: 9, status: 'CANCELLED', decidedAt: '2026-12-14T09:00:00Z' }),
+    } as AxiosResponse<never> as Awaited<ReturnType<typeof cancelCourseVisibilityRequest>>)
+
+    renderContentPage()
+
+    expect(await screen.findByText('Đang chờ duyệt ẩn/hiện')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ẩn khóa học' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy yêu cầu' }))
+
+    await waitFor(() => expect(mockedCancelCourseVisibilityRequest).toHaveBeenCalledWith(1, 9))
+    expect(await screen.findByText('Đã hủy yêu cầu ẩn/hiện khóa học.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Đang chờ duyệt ẩn/hiện')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Ẩn khóa học' })).toBeInTheDocument()
+  })
+
+  it('offers show-again for a hidden course', async () => {
+    mockedListTeacherCourses.mockResolvedValue(
+      listResponse([makeCourse({ status: 'HIDDEN', hiddenAt: '2026-12-10T08:00:00Z' })]),
+    )
+    mockedCreateCourseVisibilityRequest.mockResolvedValue({
+      data: makeVisibilityRequest({ id: 11, type: 'SHOW', reason: 'Ready again' }),
+    } as AxiosResponse<never> as Awaited<ReturnType<typeof createCourseVisibilityRequest>>)
+
+    renderContentPage()
+
+    expect(screen.queryByRole('button', { name: 'Ẩn khóa học' })).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu hiện lại' }))
+    const dialog = screen.getByRole('dialog', { name: 'Yêu cầu hiện lại khóa học' })
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Ready again' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }))
+
+    await waitFor(() => expect(mockedCreateCourseVisibilityRequest).toHaveBeenCalledWith(1, { type: 'SHOW', reason: 'Ready again' }))
+    expect(await screen.findByText('Đã gửi yêu cầu hiện lại khóa học.')).toBeInTheDocument()
+  })
+
+  it('shows the admin rejection reason', async () => {
+    mockedListTeacherCourses.mockResolvedValue(
+      listResponse([
+        makeCourse({
+          latestVisibilityRequest: makeVisibilityRequest({
+            id: 12,
+            status: 'REJECTED',
+            decisionReason: 'Course still has active students.',
+            decidedAt: '2026-12-14T09:00:00Z',
+          }),
+        }),
+      ]),
+    )
+
+    renderContentPage()
+
+    expect(await screen.findByText(/Course still has active students\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ẩn khóa học' })).toBeInTheDocument()
+    expect(screen.queryByText('Đang chờ duyệt ẩn/hiện')).not.toBeInTheDocument()
   })
 })
