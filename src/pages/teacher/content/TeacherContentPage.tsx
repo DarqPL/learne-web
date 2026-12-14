@@ -239,7 +239,7 @@ export function TeacherContentPage() {
   }
 
   const handleCreateVisibilityRequest = async (reason: string) => {
-    if (!visibilityTarget || action !== null) return
+    if (!visibilityTarget || action !== null) return false
     const { course, type } = visibilityTarget
     setAction(`visibility-${course.id}`)
     setError(null)
@@ -249,10 +249,14 @@ export function TeacherContentPage() {
       applyVisibilityRequest(course.id, response.data)
       setVisibilityTarget(null)
       setInfo(`Đã gửi yêu cầu ${visibilityRequestTypeLabels[type]}.`)
+      return true
     } catch (err) {
-      setVisibilityTarget(null)
       setError(getApiErrorMessage(err, 'Không thể gửi yêu cầu ẩn/hiện khóa học.'))
-      if ((err as { response?: { status?: number } }).response?.status === 409) await refreshCourses().catch(() => undefined)
+      if ((err as { response?: { status?: number } }).response?.status === 409) {
+        setVisibilityTarget(null)
+        await refreshCourses().catch(() => undefined)
+      }
+      return false
     } finally {
       setAction(null)
     }
@@ -734,7 +738,7 @@ export function TeacherContentPage() {
           onOpenChange={(open) => {
             if (!open && action === null) setVisibilityTarget(null)
           }}
-          onSubmit={(reason) => void handleCreateVisibilityRequest(reason)}
+          onSubmit={handleCreateVisibilityRequest}
         />
       ) : null}
     </div>

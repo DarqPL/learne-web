@@ -326,6 +326,24 @@ describe('TeacherContentPage visibility requests', () => {
     expect(mockedCreateCourseVisibilityRequest).not.toHaveBeenCalled()
   })
 
+  it('keeps the dialog open and preserves the reason when submission fails', async () => {
+    mockedListTeacherCourses.mockResolvedValue(listResponse([makeCourse()]))
+    mockedCreateCourseVisibilityRequest.mockRejectedValue(new Error('network down'))
+
+    renderContentPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ẩn khóa học' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ẩn khóa học' })
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), { target: { value: 'Retired course pending notice' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }))
+
+    expect(await screen.findByText('Không thể gửi yêu cầu ẩn/hiện khóa học.')).toBeInTheDocument()
+    const reopenedDialog = screen.getByRole('dialog', { name: 'Ẩn khóa học' })
+    expect(reopenedDialog).toBeInTheDocument()
+    expect(within(reopenedDialog).getByLabelText('Lý do')).toHaveValue('Retired course pending notice')
+    await waitFor(() => expect(within(reopenedDialog).getByRole('button', { name: 'Gửi yêu cầu' })).toBeEnabled())
+  })
+
   it('shows the pending-request state and cancels it', async () => {
     mockedListTeacherCourses.mockResolvedValue(
       listResponse([makeCourse({ latestVisibilityRequest: makeVisibilityRequest({ id: 9, status: 'PENDING' }) })]),

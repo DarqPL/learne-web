@@ -34,7 +34,7 @@ export interface CourseVisibilityRequestDialogProps {
   courseName: string
   loading?: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (reason: string) => void
+  onSubmit: (reason: string) => Promise<boolean>
 }
 
 export function CourseVisibilityRequestDialog({
@@ -60,7 +60,7 @@ export function CourseVisibilityRequestDialog({
     onOpenChange(nextOpen)
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (loading) return
     if (!trimmedReason) {
@@ -72,7 +72,8 @@ export function CourseVisibilityRequestDialog({
       return
     }
     setValidation(null)
-    onSubmit(trimmedReason)
+    // Keep the reason when the page reports a failed submit so the teacher can retry.
+    await onSubmit(trimmedReason)
   }
 
   return (
