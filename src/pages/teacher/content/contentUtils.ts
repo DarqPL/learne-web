@@ -14,14 +14,27 @@ export function isPendingRevision(course: TeacherCourse) {
   return course.latestRevisionStatus === 'PENDING_REVIEW'
 }
 
+// Published and hidden courses keep their live content and only change through revisions.
+export function supportsRevisionEditing(status: ContentStatus) {
+  return status === 'APPROVED' || status === 'HIDDEN'
+}
+
 export function isRevisionBackedCourse(course: TeacherCourse) {
-  if (course.status !== 'APPROVED') return false
+  // A hidden course is always backed by the approved revision that published it.
+  if (course.status === 'HIDDEN') return true
+  if (!supportsRevisionEditing(course.status)) return false
   return (
     course.hasEditableRevision ||
     course.latestRevisionStatus === 'DRAFT' ||
     course.latestRevisionStatus === 'REJECTED' ||
     course.latestRevisionStatus === 'PENDING_REVIEW'
   )
+}
+
+export function canDeleteCourse(course: TeacherCourse) {
+  // HIDDEN only controls student visibility; hidden courses can never be deleted.
+  if (course.status === 'HIDDEN') return false
+  return getContentEditingState(course).kind === 'editable'
 }
 
 export function countLessons(course: TeacherCourse) {
