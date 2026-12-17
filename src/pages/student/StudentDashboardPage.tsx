@@ -541,11 +541,6 @@ export function StudentDashboardPage() {
                     Hoàn thành 72 câu hỏi để AI hiểu trình độ hiện tại, điểm
                     mạnh và điểm cần cải thiện trước khi đề xuất khóa học.
                   </p>
-                  {placementStatus?.reason ? (
-                    <p className="mt-3 text-xs font-medium text-indigo-700">
-                      {placementStatus.reason}
-                    </p>
-                  ) : null}
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                   <Button

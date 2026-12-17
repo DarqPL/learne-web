@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { AxiosError, AxiosRequestConfig } from 'axios'
+import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios'
 import { tokenStore } from '../auth/tokenStore'
 import type { AuthTokenResponse } from './types'
 
@@ -72,6 +72,9 @@ http.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const { response, config } = error
+    if (isAiQuotaExceededResponse(response) && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(AI_QUOTA_EXCEEDED_EVENT))
+    }
     if (
       !config ||
       !response ||
@@ -101,9 +104,20 @@ http.interceptors.response.use(
   },
 )
 
+export const AI_QUOTA_EXCEEDED_EVENT = 'learne:ai-quota-exceeded'
+
+function isAiQuotaExceededResponse(response: AxiosResponse | undefined): boolean {
+  if (!response || response.status !== 429) return false
+  const data = response.data as { code?: string; message?: string } | undefined
+  return data?.code === 'AI_QUOTA_EXCEEDED' || /ai daily quota/i.test(data?.message ?? '')
+}
+
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { message?: string } | undefined
+    if (isAiQuotaExceededResponse(error.response)) {
+      return 'Bạn đã hết lượt sử dụng AI hôm nay. Lượt sẽ được làm mới lúc 07:00 (giờ Việt Nam) hoặc bạn có thể nâng cấp gói để tiếp tục.'
+    }
     if (data?.message) {
       return data.message
     }
