@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { RequireAuth, RequirePasswordChange, RequireRole, PublicOnly, RootRedirect } from './lib/auth/guards'
 import { AuthLayout } from './layouts/AuthLayout'
+import { AiQuotaDialog } from './components/ai/AiQuotaDialog'
 import { StudentLayout } from './layouts/StudentLayout'
 import { TeacherLayout } from './layouts/TeacherLayout'
 import { AdminLayout } from './layouts/AdminLayout'
@@ -157,6 +158,7 @@ function RouteFallback() {
 export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
+      <AiQuotaDialog />
       <Routes>
         <Route element={<PublicOnly />}>
           <Route element={<AuthLayout />}>
