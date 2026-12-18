@@ -1018,8 +1018,20 @@ export interface SubmitQuizAnswerRequest {
   selectedOptionId?: number | null
 }
 
+export interface QuizAttemptSession {
+  id: number
+  startedAt: string
+  expiresAt: string
+}
+
+export interface StartStudentQuizResponse {
+  quiz: StudentQuiz
+  attemptSession: QuizAttemptSession
+}
+
 export interface SubmitQuizRequest {
   answers: SubmitQuizAnswerRequest[]
+  attemptSessionId: number
 }
 
 export interface StudentQuizProgressResult {

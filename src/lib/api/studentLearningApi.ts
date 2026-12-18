@@ -11,6 +11,7 @@ import type {
   StudentEnrollmentProgress,
   StudentLearningPath,
   StudentDashboard,
+  StartStudentQuizResponse,
   StudentQuiz,
   StudentQuizAttemptResult,
   StudentStats,
@@ -65,6 +66,10 @@ export function completeStudentLesson(enrollmentId: number, lessonId: number) {
 
 export function getStudentLessonQuiz(enrollmentId: number, lessonId: number) {
   return http.get<StudentQuiz>(`${base}/enrollments/${enrollmentId}/lessons/${lessonId}/quiz`)
+}
+
+export function startStudentLessonQuiz(enrollmentId: number, lessonId: number) {
+  return http.post<StartStudentQuizResponse>(`${base}/enrollments/${enrollmentId}/lessons/${lessonId}/quiz/start`)
 }
 
 export function submitStudentLessonQuiz(enrollmentId: number, lessonId: number, request: SubmitQuizRequest) {
