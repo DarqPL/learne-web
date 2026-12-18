@@ -82,6 +82,8 @@ export function LessonAttemptAnalyticsSection({ courseId, lessonId, revisionId }
       if (cancelled) return
       if (rangeInvalid) {
         setLoading(false)
+        setError(null)
+        setData(null)
         return
       }
 
@@ -257,7 +259,7 @@ export function LessonAttemptAnalyticsSection({ courseId, lessonId, revisionId }
                 value={resultFilter}
                 onChange={(event) => handleResultChange(event.target.value as TeacherAttemptResultFilter)}
               >
-                <option value="ALL">Tất cả</option>
+                <option value="ALL">Tất cả kết quả</option>
                 <option value="PASSED">Đạt</option>
                 <option value="FAILED">Chưa đạt</option>
               </select>
@@ -272,7 +274,7 @@ export function LessonAttemptAnalyticsSection({ courseId, lessonId, revisionId }
         </div>
       </div>
 
-      {error ? (
+      {rangeInvalid ? null : error ? (
         <Alert variant="destructive">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <AlertDescription>{error}</AlertDescription>
@@ -323,9 +325,15 @@ export function LessonAttemptAnalyticsSection({ courseId, lessonId, revisionId }
                         <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Điểm cao nhất</p>
                         <p className="text-sm font-semibold text-gray-900">{student.bestScorePercent}%</p>
                       </div>
-                      <Badge variant={student.latestPassed ? 'success' : 'destructive'}>
-                        {student.latestPassed ? 'Đạt' : 'Chưa đạt'}
-                      </Badge>
+                      <div>
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Kết quả mới nhất</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span className="text-sm font-semibold text-gray-900">{student.latestScorePercent}%</span>
+                          <Badge variant={student.latestPassed ? 'success' : 'destructive'}>
+                            {student.latestPassed ? 'Đạt' : 'Chưa đạt'}
+                          </Badge>
+                        </div>
+                      </div>
                     </div>
                   </div>
 

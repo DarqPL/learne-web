@@ -152,6 +152,8 @@ describe('LessonAttemptAnalyticsSection', () => {
     expect(screen.getByText('b@example.com')).toBeInTheDocument()
     expect(screen.getAllByText('Số lần làm')).toHaveLength(2)
     expect(screen.getAllByText('Điểm cao nhất')).toHaveLength(2)
+    expect(screen.getAllByText('Kết quả mới nhất')).toHaveLength(2)
+    expect(screen.getByRole('option', { name: 'Tất cả kết quả' })).toBeInTheDocument()
     expect(screen.getByText('Lần 1')).toBeInTheDocument()
     expect(screen.getByText('Lần 2')).toBeInTheDocument()
     expect(screen.getByText('15:30 18/12/2026')).toBeInTheDocument()
@@ -161,6 +163,31 @@ describe('LessonAttemptAnalyticsSection', () => {
     expect(screen.getAllByText('Chưa đạt').length).toBeGreaterThan(0)
     expect(screen.getByText(/theo bộ lọc hiện tại/)).toBeInTheDocument()
     expect(mockedGetAttempts).toHaveBeenCalledWith(3, 9, { page: 0, size: 10 })
+  })
+
+  it('shows each student latest score alongside the latest result badge', async () => {
+    mockedGetAttempts.mockResolvedValue(
+      pageResponse({
+        ...basePage,
+        totalElements: 1,
+        totalAttempts: 1,
+        content: [
+          {
+            ...studentOne,
+            bestScorePercent: 95,
+            latestScorePercent: 55,
+            latestPassed: false,
+          },
+        ],
+      }),
+    )
+
+    renderSection()
+    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument()
+    expect(screen.getByText('Kết quả mới nhất')).toBeInTheDocument()
+    expect(screen.getByText('55%')).toBeInTheDocument()
+    expect(screen.getByText('95%')).toBeInTheDocument()
+    expect(screen.getAllByText('Chưa đạt').length).toBeGreaterThan(0)
   })
 
   it('calls the API with search, HCM dates, result filter, validates range, resets page, and clears filters', async () => {
@@ -232,6 +259,9 @@ describe('LessonAttemptAnalyticsSection', () => {
     fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2027-01-05' } })
     expect(await screen.findByText('Từ ngày không được sau Đến ngày.')).toBeInTheDocument()
     expect(mockedGetAttempts).toHaveBeenCalledTimes(callsBeforeInvalid)
+    expect(screen.queryByText('Nguyễn Văn A')).not.toBeInTheDocument()
+    expect(screen.queryByText(/theo bộ lọc hiện tại/)).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="skeleton"]')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Xóa lọc' }))
     await waitFor(() =>
@@ -242,6 +272,19 @@ describe('LessonAttemptAnalyticsSection', () => {
     expect(screen.getByLabelText('Từ ngày')).toHaveValue('')
     expect(screen.getByLabelText('Đến ngày')).toHaveValue('')
     expect(screen.getByLabelText('Kết quả')).toHaveValue('ALL')
+  })
+
+  it('shows only the validation alert and no skeleton when the range is invalid initially', async () => {
+    mockedGetAttempts.mockReturnValue(new Promise(() => {}))
+
+    renderSection()
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-20' } })
+    fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-12-18' } })
+
+    expect(await screen.findByText('Từ ngày không được sau Đến ngày.')).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="skeleton"]')).not.toBeInTheDocument()
+    expect(screen.queryByText(/học viên ·/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Không thể tải dữ liệu làm bài kiểm tra.')).not.toBeInTheDocument()
   })
 
   it('fetches attempt detail lazily on button press and caches collapse/expand', async () => {
