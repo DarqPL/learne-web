@@ -29,6 +29,7 @@ import { useCourseSubmission } from './useCourseSubmission'
 import { CourseSubmissionStatus } from './CourseSubmissionStatus'
 import { getLessonInitialValue, getQuestionInitialValue } from './teacherContentMappers'
 import { LessonAudioEditor } from './audio/LessonAudioEditor'
+import { LessonAttemptSummaryCard } from './LessonAttemptSummaryCard'
 
 const cardClassName = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'
 
@@ -269,6 +270,7 @@ export function TeacherLessonWorkspacePage() {
   const editable = editingState.kind === 'editable'
   const audioEditable = editable
   const audioLessonIdNamespace: LessonIdNamespace = currentCourse && isRevisionBackedCourse(currentCourse) ? 'revision' : 'live'
+  const analyticsRevisionId = currentCourse && isRevisionBackedCourse(currentCourse) ? currentCourse.latestRevisionId : null
   const invalidRoute = parsedCourseId === null || parsedLessonId === null
   const displayError = invalidRoute || (currentCourse !== null && lesson === null) ? 'Không tìm thấy bài học.' : error
 
@@ -324,6 +326,15 @@ export function TeacherLessonWorkspacePage() {
               <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Lý do từ chối: {lesson.rejectionReason}</div>
             ) : null}
           </header>
+
+          {!lesson.placementTest ? (
+            <LessonAttemptSummaryCard
+              key={`${currentCourse.id}:${lesson.id}:${analyticsRevisionId ?? 'live'}`}
+              courseId={currentCourse.id}
+              lessonId={lesson.id}
+              revisionId={analyticsRevisionId}
+            />
+          ) : null}
 
           {editable ? (
             <section className={cardClassName}>

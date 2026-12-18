@@ -1069,8 +1069,20 @@ export interface SubmitQuizAnswerRequest {
   selectedOptionId?: number | null
 }
 
+export interface QuizAttemptSession {
+  id: number
+  startedAt: string
+  expiresAt: string
+}
+
+export interface StartStudentQuizResponse {
+  quiz: StudentQuiz
+  attemptSession: QuizAttemptSession
+}
+
 export interface SubmitQuizRequest {
   answers: SubmitQuizAnswerRequest[]
+  attemptSessionId: number
 }
 
 export interface StudentQuizProgressResult {
@@ -1087,6 +1099,9 @@ export interface SubmitQuizResponse {
   passed: boolean
   earnedXp: number
   xpAwarded: boolean
+  fullReviewAvailable: boolean
+  failedAttemptCount: number
+  failedAttemptsForFullReview: number
   progress: StudentQuizProgressResult
   stats: StudentStats
   answers: StudentQuizAnswerResult[]
@@ -1099,10 +1114,10 @@ export interface StudentQuizAnswerResult {
   answerText: string | null
   selectedOptionId: number | null
   selectedOptionText: string | null
-  correct: boolean
-  scorePercent: number
-  earnedXp: number
-  gradingMethod: string
+  correct: boolean | null
+  scorePercent: number | null
+  earnedXp: number | null
+  gradingMethod: string | null
   feedback: string | null
   correctAnswer: string | null
   correctOptionId: number | null
@@ -1117,6 +1132,9 @@ export interface StudentQuizAttemptResult {
   scorePercent: number
   passed: boolean
   earnedXp: number
+  fullReviewAvailable: boolean
+  failedAttemptCount: number
+  failedAttemptsForFullReview: number
   progress: StudentQuizProgressResult
   stats: StudentStats
   answers: StudentQuizAnswerResult[]
@@ -1470,4 +1488,70 @@ export interface AdminStudentPlanHistory {
   currentPlan: AdminStudentCurrentPlan | null
   nextPlan: AdminUpcomingPlan | null
   subscriptions: AdminStudentSubscription[]
+}
+
+export type TeacherAttemptResultFilter = 'ALL' | 'PASSED' | 'FAILED'
+
+export interface TeacherQuizAttemptSummary {
+  attemptId: number
+  attemptNumber: number
+  submittedAt: string
+  durationSeconds: number | null
+  scorePercent: number
+  passed: boolean
+  earnedXp: number
+}
+
+export interface TeacherStudentAttemptSummary {
+  studentId: number
+  fullName: string
+  email: string
+  attemptCount: number
+  bestScorePercent: number
+  latestScorePercent: number
+  latestPassed: boolean
+  latestSubmittedAt: string
+  attempts: TeacherQuizAttemptSummary[]
+}
+
+export interface TeacherLessonAttemptsPage {
+  lessonId: number | null
+  totalAttempts: number
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  content: TeacherStudentAttemptSummary[]
+}
+
+export interface TeacherQuizAnswerDetail {
+  questionId: number
+  type: QuestionType
+  questionText: string
+  answerText: string | null
+  selectedOptionId: number | null
+  selectedOptionText: string | null
+  correct: boolean
+  scorePercent: number
+  earnedXp: number
+  feedback: string | null
+  correctAnswer: string | null
+  correctOptionId: number | null
+  correctOptionText: string | null
+  explanation: string | null
+}
+
+export interface TeacherQuizAttemptDetail {
+  attemptId: number
+  lessonId: number
+  studentId: number
+  studentFullName: string
+  studentEmail: string
+  attemptNumber: number
+  submittedAt: string
+  durationSeconds: number | null
+  scorePercent: number
+  passed: boolean
+  earnedXp: number
+  answers: TeacherQuizAnswerDetail[]
 }
