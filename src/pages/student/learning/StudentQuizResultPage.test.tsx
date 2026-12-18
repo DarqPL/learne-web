@@ -106,15 +106,15 @@ function makeRestrictedAttempt(): StudentQuizAttemptResult {
         answerText: null,
         selectedOptionId: 5,
         selectedOptionText: null,
-        correct: null,
-        scorePercent: null,
-        earnedXp: null,
-        gradingMethod: null,
-        feedback: null,
-        correctAnswer: null,
-        correctOptionId: null,
-        correctOptionText: null,
-        explanation: null,
+        correct: false,
+        scorePercent: 0,
+        earnedXp: 10,
+        gradingMethod: 'AUTO',
+        feedback: 'Review feedback',
+        correctAnswer: 'Paris',
+        correctOptionId: 77,
+        correctOptionText: 'Paris',
+        explanation: 'Paris is the capital.',
       },
       {
         questionId: 2,
@@ -123,15 +123,15 @@ function makeRestrictedAttempt(): StudentQuizAttemptResult {
         answerText: 'Bonjour',
         selectedOptionId: null,
         selectedOptionText: null,
-        correct: null,
-        scorePercent: null,
-        earnedXp: null,
-        gradingMethod: null,
-        feedback: null,
-        correctAnswer: null,
+        correct: true,
+        scorePercent: 100,
+        earnedXp: 10,
+        gradingMethod: 'AUTO',
+        feedback: 'Correct feedback',
+        correctAnswer: 'Bonsoir',
         correctOptionId: null,
         correctOptionText: null,
-        explanation: null,
+        explanation: 'Use Bonsoir in the evening.',
       },
     ],
   }
@@ -194,6 +194,12 @@ describe('StudentQuizResultPage cleanup', () => {
     expect(screen.queryByText('Phản hồi')).not.toBeInTheDocument()
     expect(screen.queryByText('Paris')).not.toBeInTheDocument()
     expect(screen.queryByText('Paris is the capital.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bonsoir')).not.toBeInTheDocument()
+    expect(screen.queryByText('Use Bonsoir in the evening.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Review feedback')).not.toBeInTheDocument()
+    expect(screen.queryByText('Correct feedback')).not.toBeInTheDocument()
+    expect(screen.queryByText('Điểm')).not.toBeInTheDocument()
+    expect(screen.queryByText('+10 XP')).not.toBeInTheDocument()
   })
 
   it('full review attempt keeps detailed answer display', async () => {
