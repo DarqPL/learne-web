@@ -1438,3 +1438,69 @@ export interface AdminStudentPlanHistory {
   nextPlan: AdminUpcomingPlan | null
   subscriptions: AdminStudentSubscription[]
 }
+
+export type TeacherAttemptResultFilter = 'ALL' | 'PASSED' | 'FAILED'
+
+export interface TeacherQuizAttemptSummary {
+  attemptId: number
+  attemptNumber: number
+  submittedAt: string
+  durationSeconds: number | null
+  scorePercent: number
+  passed: boolean
+  earnedXp: number
+}
+
+export interface TeacherStudentAttemptSummary {
+  studentId: number
+  fullName: string
+  email: string
+  attemptCount: number
+  bestScorePercent: number
+  latestScorePercent: number
+  latestPassed: boolean
+  latestSubmittedAt: string
+  attempts: TeacherQuizAttemptSummary[]
+}
+
+export interface TeacherLessonAttemptsPage {
+  lessonId: number | null
+  totalAttempts: number
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  content: TeacherStudentAttemptSummary[]
+}
+
+export interface TeacherQuizAnswerDetail {
+  questionId: number
+  type: QuestionType
+  questionText: string
+  answerText: string | null
+  selectedOptionId: number | null
+  selectedOptionText: string | null
+  correct: boolean
+  scorePercent: number
+  earnedXp: number
+  feedback: string | null
+  correctAnswer: string | null
+  correctOptionId: number | null
+  correctOptionText: string | null
+  explanation: string | null
+}
+
+export interface TeacherQuizAttemptDetail {
+  attemptId: number
+  lessonId: number
+  studentId: number
+  studentFullName: string
+  studentEmail: string
+  attemptNumber: number
+  submittedAt: string
+  durationSeconds: number | null
+  scorePercent: number
+  passed: boolean
+  earnedXp: number
+  answers: TeacherQuizAnswerDetail[]
+}
