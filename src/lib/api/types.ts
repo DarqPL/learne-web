@@ -1036,6 +1036,9 @@ export interface SubmitQuizResponse {
   passed: boolean
   earnedXp: number
   xpAwarded: boolean
+  fullReviewAvailable: boolean
+  failedAttemptCount: number
+  failedAttemptsForFullReview: number
   progress: StudentQuizProgressResult
   stats: StudentStats
   answers: StudentQuizAnswerResult[]
@@ -1048,10 +1051,10 @@ export interface StudentQuizAnswerResult {
   answerText: string | null
   selectedOptionId: number | null
   selectedOptionText: string | null
-  correct: boolean
-  scorePercent: number
-  earnedXp: number
-  gradingMethod: string
+  correct: boolean | null
+  scorePercent: number | null
+  earnedXp: number | null
+  gradingMethod: string | null
   feedback: string | null
   correctAnswer: string | null
   correctOptionId: number | null
@@ -1066,6 +1069,9 @@ export interface StudentQuizAttemptResult {
   scorePercent: number
   passed: boolean
   earnedXp: number
+  fullReviewAvailable: boolean
+  failedAttemptCount: number
+  failedAttemptsForFullReview: number
   progress: StudentQuizProgressResult
   stats: StudentStats
   answers: StudentQuizAnswerResult[]

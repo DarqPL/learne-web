@@ -21,7 +21,7 @@ function getProgressPercent(value: number) {
 
 function getAnswerDisplay(answer: StudentQuizAnswerResult) {
   if (answer.selectedOptionText?.trim()) return answer.selectedOptionText
-  if (answer.selectedOptionId !== null) return 'Lựa chọn đã chọn'
+  if (answer.selectedOptionId != null) return 'Lựa chọn đã chọn'
   if (answer.answerText?.trim()) return answer.answerText
   return 'Không có câu trả lời'
 }
@@ -29,7 +29,7 @@ function getAnswerDisplay(answer: StudentQuizAnswerResult) {
 function getCorrectAnswerDisplay(answer: StudentQuizAnswerResult) {
   if (answer.correctOptionText?.trim()) return answer.correctOptionText
   if (answer.correctAnswer?.trim()) return answer.correctAnswer
-  if (answer.correctOptionId !== null) return 'Lựa chọn đã chọn'
+  if (answer.correctOptionId != null) return 'Lựa chọn đã chọn'
   return 'Không có đáp án hiển thị'
 }
 
@@ -101,6 +101,7 @@ export function StudentQuizResultPage() {
 
   const tone = getResultTone(result.passed)
   const progressPercent = getProgressPercent(result.progress.enrollmentProgressPercent)
+  const restrictedReview = !result.fullReviewAvailable
 
   return (
     <div className="space-y-6">
@@ -169,12 +170,36 @@ export function StudentQuizResultPage() {
           <span className="text-sm font-medium text-gray-500">{result.answers.length} câu hỏi</span>
         </div>
 
+        {restrictedReview ? (
+          <div role="alert" className="mt-6">
+            <Alert variant="info">
+              Bạn đã làm chưa đạt {result.failedAttemptCount}/{result.failedAttemptsForFullReview} lần. Vượt qua quiz hoặc làm chưa đạt đủ {result.failedAttemptsForFullReview} lần để xem đáp án và giải thích đầy đủ.
+            </Alert>
+          </div>
+        ) : null}
+
         <div className="mt-6 space-y-4">
           {result.answers.length === 0 ? (
             <p className="text-sm text-gray-600">Chưa có câu trả lời nào để hiển thị.</p>
           ) : (
             result.answers.map((answer, index) => {
               const answerDisplay = getAnswerDisplay(answer)
+              if (restrictedReview) {
+                return (
+                  <article key={answer.questionId} className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span className="rounded-full bg-white px-3 py-1 text-gray-700">{studentQuestionTypeLabels[answer.type]}</span>
+                      <span className="rounded-full bg-white px-3 py-1 text-gray-700">Câu {index + 1}</span>
+                    </div>
+                    <h3 className="mt-4 whitespace-pre-wrap text-lg font-semibold text-gray-900">{answer.questionText}</h3>
+                    <div className="mt-5 rounded-xl bg-white p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Câu trả lời của bạn</p>
+                      <p className="mt-2 whitespace-pre-wrap text-sm font-medium text-gray-900">{answerDisplay}</p>
+                    </div>
+                  </article>
+                )
+              }
+
               const correctAnswerDisplay = getCorrectAnswerDisplay(answer)
               return (
                 <article key={answer.questionId} className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
@@ -191,8 +216,8 @@ export function StudentQuizResultPage() {
                     </div>
                     <div className="shrink-0 rounded-xl bg-white px-3 py-2 text-right shadow-sm">
                       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Điểm</p>
-                      <p className="text-sm font-bold text-gray-900">{formatScorePercent(answer.scorePercent)}</p>
-                      <p className="text-xs font-medium text-gray-500">+{answer.earnedXp} XP</p>
+                      <p className="text-sm font-bold text-gray-900">{formatScorePercent(answer.scorePercent ?? 0)}</p>
+                      <p className="text-xs font-medium text-gray-500">+{answer.earnedXp ?? 0} XP</p>
                     </div>
                   </div>
 
