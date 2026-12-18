@@ -21,8 +21,8 @@ vi.mock('../../../lib/api/teacherLessonAudioApi', () => ({
   deleteLessonAudio: vi.fn(),
 }))
 
-vi.mock('../attempts/LessonAttemptAnalyticsPanel', () => ({
-  LessonAttemptAnalyticsPanel: ({
+vi.mock('./LessonAttemptSummaryCard', () => ({
+  LessonAttemptSummaryCard: ({
     courseId,
     lessonId,
     revisionId,
@@ -30,7 +30,7 @@ vi.mock('../attempts/LessonAttemptAnalyticsPanel', () => ({
     courseId: number
     lessonId: number
     revisionId?: number | null
-  }) => <div>{`analytics ${courseId}/${lessonId}/${revisionId ?? 'none'}`}</div>,
+  }) => <div>{`summary ${courseId}/${lessonId}/${revisionId ?? 'none'}`}</div>,
 }))
 
 const mockedGetTeacherCourse = vi.mocked(getTeacherCourse)
@@ -156,13 +156,13 @@ describe('TeacherLessonWorkspacePage', () => {
     expect(screen.getByRole('button', { name: 'Thay audio' })).toBeInTheDocument()
   })
 
-  it('renders analytics section with live lesson ids for a normal lesson', async () => {
+  it('renders summary card with live lesson ids for a normal lesson', async () => {
     renderPage()
 
-    expect(await screen.findByText('analytics 3/9/none')).toBeInTheDocument()
+    expect(await screen.findByText('summary 3/9/none')).toBeInTheDocument()
   })
 
-  it('hides analytics section for placement lesson', async () => {
+  it('hides summary card for placement lesson', async () => {
     mockedGetTeacherCourse.mockResolvedValue({
       data: {
         ...draftCourse,
@@ -178,7 +178,7 @@ describe('TeacherLessonWorkspacePage', () => {
     renderPage()
 
     expect(await screen.findByText('Audio bài học')).toBeInTheDocument()
-    expect(screen.queryByText(/^analytics /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^summary /)).not.toBeInTheDocument()
   })
 
   it('lets a published course with an edit draft manage audio', async () => {
@@ -206,7 +206,7 @@ describe('TeacherLessonWorkspacePage', () => {
 
     renderPage()
 
-    expect(await screen.findByText('analytics 3/9/21')).toBeInTheDocument()
+    expect(await screen.findByText('summary 3/9/21')).toBeInTheDocument()
   })
 
   it('shows the audio editor read-only for a pending revision', async () => {
@@ -226,7 +226,7 @@ describe('TeacherLessonWorkspacePage', () => {
     expect(screen.getByLabelText('Audio bài nghe')).toHaveAttribute('src', audioUrl)
   })
 
-  it('keeps analytics section visible in locked/read-only state', async () => {
+  it('keeps summary card visible in locked/read-only state', async () => {
     mockedGetTeacherCourse.mockResolvedValue({
       data: {
         ...draftCourse,
@@ -242,7 +242,7 @@ describe('TeacherLessonWorkspacePage', () => {
 
     renderPage()
 
-    expect(await screen.findByText('analytics 3/9/21')).toBeInTheDocument()
+    expect(await screen.findByText('summary 3/9/21')).toBeInTheDocument()
     expect(
       await screen.findByText('Bản nháp đang chờ duyệt. Bạn có thể thay audio sau khi bản nháp được duyệt.'),
     ).toBeInTheDocument()
@@ -259,7 +259,7 @@ describe('TeacherLessonWorkspacePage', () => {
     expect(
       await within(audioRegion).findByText('Khóa học đang được xử lý để gửi duyệt. Tạm khóa chỉnh sửa nội dung.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('analytics 3/9/none')).toBeInTheDocument()
+    expect(screen.getByText('summary 3/9/none')).toBeInTheDocument()
   })
 
   it('resets the lesson edit form when switching to another lesson with identical saved values', async () => {
