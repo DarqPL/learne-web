@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, AlertDescription } from '@/components/shadcn/ui/alert'
 import { Badge } from '@/components/shadcn/ui/badge'
 import { Button } from '@/components/shadcn/ui/button'
@@ -31,6 +31,8 @@ interface LessonAttemptAnalyticsPanelProps {
   courseId: number
   lessonId: number
   revisionId?: number | null
+  courseName?: string | null
+  lessonTitle?: string | null
 }
 
 type DetailCacheEntry = TeacherQuizAttemptDetail | 'loading' | { error: string }
@@ -59,7 +61,13 @@ function getCorrectAnswerText(answer: TeacherQuizAnswerDetail): string {
   return 'Không có đáp án hiển thị'
 }
 
-export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: LessonAttemptAnalyticsPanelProps) {
+export function LessonAttemptAnalyticsPanel({
+  courseId,
+  lessonId,
+  revisionId,
+  courseName,
+  lessonTitle,
+}: LessonAttemptAnalyticsPanelProps) {
   const [page, setPage] = useState(0)
   const [searchInput, setSearchInput] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
@@ -75,8 +83,28 @@ export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: 
 
   const [detailCache, setDetailCache] = useState<Record<number, DetailCacheEntry>>({})
   const [openAttemptId, setOpenAttemptId] = useState<number | null>(null)
+  const detailContextVersionRef = useRef(0)
+  const detailContextMountedRef = useRef(false)
 
   const rangeInvalid = Boolean(fromDate && toDate && fromDate > toDate)
+
+  useEffect(() => {
+    const isContextChange = detailContextMountedRef.current
+    detailContextMountedRef.current = true
+    let cancelled = false
+    if (isContextChange) {
+      void (async () => {
+        await Promise.resolve()
+        if (cancelled) return
+        setOpenAttemptId(null)
+        setDetailCache({})
+      })()
+    }
+    return () => {
+      cancelled = true
+      detailContextVersionRef.current += 1
+    }
+  }, [courseId, lessonId, revisionId])
 
   useEffect(() => {
     let cancelled = false
@@ -126,11 +154,14 @@ export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: 
   }, [courseId, lessonId, revisionId, page, appliedQuery, fromDate, toDate, resultFilter, reloadToken, rangeInvalid])
 
   const loadAttemptDetail = async (attemptId: number) => {
+    const contextVersion = detailContextVersionRef.current
     setDetailCache((current) => ({ ...current, [attemptId]: 'loading' }))
     try {
       const response = await getTeacherQuizAttemptDetail(attemptId)
+      if (contextVersion !== detailContextVersionRef.current) return
       setDetailCache((current) => ({ ...current, [attemptId]: response.data }))
     } catch (err) {
+      if (contextVersion !== detailContextVersionRef.current) return
       setDetailCache((current) => ({
         ...current,
         [attemptId]: { error: getApiErrorMessage(err, DETAIL_ERROR_FALLBACK) },
@@ -210,6 +241,14 @@ export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: 
   const sheetStudentName = openAttemptDetail?.studentFullName ?? openStudent?.fullName ?? null
   const sheetStudentEmail = openAttemptDetail?.studentEmail ?? openStudent?.email ?? null
   const sheetSummary = openAttemptDetail ?? openAttemptSummary
+  const lessonContextLabel = lessonTitle?.trim() || `Bài học #${lessonId}`
+  const courseContextLabel = courseName?.trim()
+  const sheetDescription = [
+    courseContextLabel ? `${courseContextLabel} · ${lessonContextLabel}` : lessonContextLabel,
+    sheetStudentEmail,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <section className="space-y-4">
@@ -236,7 +275,7 @@ export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: 
               type="button"
               variant="outline"
               aria-expanded={filtersOpen}
-              aria-controls={FILTERS_ID}
+              aria-controls={filtersOpen ? FILTERS_ID : undefined}
               onClick={() => setFiltersOpen((open) => !open)}
             >
               Bộ lọc
@@ -442,20 +481,17 @@ export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: 
           if (!open) setOpenAttemptId(null)
         }}
       >
-        <SheetContent side="right" className="w-full sm:max-w-3xl overflow-y-auto">
-          <SheetHeader className="border-b border-gray-200 p-4 pr-10">
+        <SheetContent side="right" className="flex w-full flex-col overflow-hidden sm:max-w-3xl">
+          <SheetHeader className="shrink-0 border-b border-gray-200 p-4 pr-10">
             <SheetTitle className="text-lg">
               {sheetAttemptNumber !== null && sheetStudentName
                 ? `Lần ${sheetAttemptNumber} · ${sheetStudentName}`
                 : 'Chi tiết lượt làm bài'}
             </SheetTitle>
-            <SheetDescription>
-              Bài học #{lessonId}
-              {sheetStudentEmail ? ` · ${sheetStudentEmail}` : ''}
-            </SheetDescription>
+            <SheetDescription>{sheetDescription}</SheetDescription>
           </SheetHeader>
 
-          <div className="space-y-4 p-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
             {sheetSummary ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
                 <span>{formatVietnamDateTime(sheetSummary.submittedAt)}</span>

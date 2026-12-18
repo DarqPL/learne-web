@@ -126,7 +126,13 @@ const attemptDetail: TeacherQuizAttemptDetail = {
   ],
 }
 
-function renderSection(props: { revisionId?: number | null } = {}) {
+function renderSection(
+  props: {
+    revisionId?: number | null
+    courseName?: string | null
+    lessonTitle?: string | null
+  } = {},
+) {
   return render(<LessonAttemptAnalyticsPanel courseId={3} lessonId={9} {...props} />)
 }
 
@@ -171,6 +177,7 @@ describe('LessonAttemptAnalyticsPanel', () => {
 
     const filterButton = screen.getByRole('button', { name: 'Bộ lọc' })
     expect(filterButton).toHaveAttribute('aria-expanded', 'false')
+    expect(filterButton).not.toHaveAttribute('aria-controls')
     expect(screen.queryByLabelText('Từ ngày')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Đến ngày')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Kết quả')).not.toBeInTheDocument()
@@ -178,6 +185,7 @@ describe('LessonAttemptAnalyticsPanel', () => {
 
     fireEvent.click(filterButton)
     expect(filterButton).toHaveAttribute('aria-expanded', 'true')
+    expect(filterButton).toHaveAttribute('aria-controls', 'lesson-attempt-filters')
     expect(screen.getByLabelText('Từ ngày')).toBeInTheDocument()
     expect(screen.getByLabelText('Đến ngày')).toBeInTheDocument()
     expect(screen.getByLabelText('Kết quả')).toBeInTheDocument()
@@ -350,11 +358,15 @@ describe('LessonAttemptAnalyticsPanel', () => {
     mockedGetAttempts.mockReturnValue(new Promise(() => {}))
 
     renderSection()
+    await waitFor(() => expect(mockedGetAttempts).toHaveBeenCalledTimes(1))
     fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
     fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-20' } })
+    await waitFor(() => expect(mockedGetAttempts).toHaveBeenCalledTimes(2))
+    const callsBeforeInvalidRange = mockedGetAttempts.mock.calls.length
     fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-12-18' } })
 
     expect(await screen.findByText('Từ ngày không được sau Đến ngày.')).toBeInTheDocument()
+    expect(mockedGetAttempts).toHaveBeenCalledTimes(callsBeforeInvalidRange)
     expect(document.querySelector('[data-slot="skeleton"]')).not.toBeInTheDocument()
     expect(screen.queryByText(/học viên ·/)).not.toBeInTheDocument()
     expect(screen.queryByText('Không thể tải dữ liệu làm bài kiểm tra.')).not.toBeInTheDocument()
@@ -372,8 +384,12 @@ describe('LessonAttemptAnalyticsPanel', () => {
     expect(mockedGetDetail).toHaveBeenCalledTimes(1)
 
     const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden')
+    expect(dialog.querySelector('[data-slot="sheet-header"]')).toHaveClass('shrink-0')
+    expect(dialog.querySelector('.overflow-y-auto')).toHaveClass('flex-1')
     expect(within(dialog).getByRole('heading', { name: /Lần 1/ })).toBeInTheDocument()
     expect(within(dialog).getByText(/Nguyễn Văn A/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Bài học #9 · a@example.com')).toBeInTheDocument()
     expect(within(dialog).getByText('15:30 18/12/2026')).toBeInTheDocument()
     expect(within(dialog).getByText('02:15')).toBeInTheDocument()
     expect(within(dialog).getByText('50%')).toBeInTheDocument()
@@ -402,6 +418,35 @@ describe('LessonAttemptAnalyticsPanel', () => {
     const reopenedDialog = await screen.findByRole('dialog')
     expect(await within(reopenedDialog).findByText('Chọn đáp án đúng')).toBeInTheDocument()
     expect(mockedGetDetail).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows course and lesson context in the sheet description when provided', async () => {
+    renderSection({ courseName: 'Course Three', lessonTitle: 'Lesson 9' })
+    await screen.findByText('Nguyễn Văn A')
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem chi tiết' })[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Course Three · Lesson 9 · a@example.com')).toBeInTheDocument()
+  })
+
+  it('clears the open sheet and detail cache when context props change', async () => {
+    const { rerender } = renderSection()
+    await screen.findByText('Nguyễn Văn A')
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem chi tiết' })[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Chọn đáp án đúng')).toBeInTheDocument()
+    expect(mockedGetDetail).toHaveBeenCalledTimes(1)
+
+    rerender(<LessonAttemptAnalyticsPanel courseId={3} lessonId={10} />)
+    await waitFor(() =>
+      expect(mockedGetAttempts).toHaveBeenLastCalledWith(3, 10, { page: 0, size: 10 }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mockedGetDetail).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem chi tiết' })[0])
+    await waitFor(() => expect(mockedGetDetail).toHaveBeenCalledTimes(2))
   })
 
   it('shows a detail error in the sheet and retries successfully', async () => {

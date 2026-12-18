@@ -15,11 +15,20 @@ vi.mock('./LessonAttemptAnalyticsPanel', () => ({
     courseId,
     lessonId,
     revisionId,
+    courseName,
+    lessonTitle,
   }: {
     courseId: number
     lessonId: number
     revisionId?: number | null
-  }) => <div>{`panel ${courseId}/${lessonId}/${revisionId ?? 'none'}`}</div>,
+    courseName?: string | null
+    lessonTitle?: string | null
+  }) => (
+    <div
+      data-course-name={courseName ?? ''}
+      data-lesson-title={lessonTitle ?? ''}
+    >{`panel ${courseId}/${lessonId}/${revisionId ?? 'none'}`}</div>
+  ),
 }))
 
 const mockedList = vi.mocked(listTeacherCourses)
@@ -77,12 +86,21 @@ function makeCourse(overrides: Partial<TeacherCourse> & { lessons?: TeacherLesso
 const lessonNine = makeLesson(9, 'Lesson 9')
 const lessonTenPlacement = makeLesson(10, 'Lesson 10', true)
 const lessonEleven = makeLesson(11, 'Lesson 11')
+const lessonTwelve = makeLesson(12, 'Lesson 12')
 
 const courseThree = makeCourse({
   id: 3,
   name: 'Course Three',
   latestRevisionId: null,
-  topics: [{ id: 5, name: 'Topic', description: null, orderIndex: 1, lessons: [lessonNine, lessonTenPlacement] }],
+  topics: [
+    {
+      id: 5,
+      name: 'Topic',
+      description: null,
+      orderIndex: 1,
+      lessons: [lessonNine, lessonTenPlacement, lessonTwelve],
+    },
+  ],
 })
 const courseFour = makeCourse({
   id: 4,
@@ -165,11 +183,18 @@ describe('TeacherAttemptsPage', () => {
 
   it('uses deep link params and passes revision id', async () => {
     mockedList.mockResolvedValueOnce(listPage([courseThree, courseFour]))
-    mockedGet.mockResolvedValue(courseResponse(courseFour) as never)
+    mockedGet.mockImplementation((courseId) =>
+      Promise.resolve(courseResponse(courseId === 4 ? courseFour : courseThree) as never),
+    )
 
     renderPage('/teacher/attempts?courseId=4&lessonId=11&revisionId=21')
 
     expect(await screen.findByText('panel 4/11/21')).toBeInTheDocument()
+    expect(mockedGet).toHaveBeenCalledWith(4)
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+    const panel = screen.getByText('panel 4/11/21')
+    expect(panel).toHaveAttribute('data-course-name', 'Course Four')
+    expect(panel).toHaveAttribute('data-lesson-title', 'Lesson 11')
     expect(screen.getByLabelText('Khóa học')).toBeInTheDocument()
     expect(screen.getByLabelText('Bài học')).toBeInTheDocument()
 
@@ -204,6 +229,69 @@ describe('TeacherAttemptsPage', () => {
       expect(params.get('lessonId')).toBe('11')
       expect(params.get('revisionId')).toBe('21')
     })
+  })
+
+  it('changing lesson updates lesson marker, title, and URL', async () => {
+    mockedList.mockResolvedValueOnce(listPage([courseThree]))
+    mockedGet.mockResolvedValue(courseResponse(courseThree) as never)
+
+    renderPage()
+
+    const initialPanel = await screen.findByText('panel 3/9/none')
+    expect(initialPanel).toHaveAttribute('data-lesson-title', 'Lesson 9')
+
+    fireEvent.change(screen.getByLabelText('Bài học'), { target: { value: '12' } })
+
+    const nextPanel = await screen.findByText('panel 3/12/none')
+    expect(nextPanel).toHaveAttribute('data-course-name', 'Course Three')
+    expect(nextPanel).toHaveAttribute('data-lesson-title', 'Lesson 12')
+
+    await waitFor(() => {
+      const params = currentSearchParams()
+      expect(params.get('courseId')).toBe('3')
+      expect(params.get('lessonId')).toBe('12')
+      expect(params.has('revisionId')).toBe(false)
+    })
+  })
+
+  it('shows course detail error placeholder and retries successfully', async () => {
+    mockedList.mockResolvedValueOnce(listPage([courseThree]))
+    mockedGet
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce(courseResponse(courseThree) as never)
+
+    renderPage()
+
+    expect(await screen.findByText('Không thể tải khóa học.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Không tải được bài học' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Chưa có bài học' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^panel /)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+
+    expect(await screen.findByText('panel 3/9/none')).toBeInTheDocument()
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+  })
+
+  it('clears stale detail error and shows loading placeholder on course switch', async () => {
+    mockedList.mockResolvedValueOnce(listPage([courseThree, courseFour]))
+    mockedGet.mockImplementation((courseId) => {
+      if (courseId === 3) return Promise.reject(new Error('boom'))
+      return new Promise<never>(() => {})
+    })
+
+    renderPage()
+
+    expect(await screen.findByText('Không thể tải khóa học.')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Không tải được bài học' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Khóa học'), { target: { value: '4' } })
+
+    await waitFor(() => expect(mockedGet).toHaveBeenCalledWith(4))
+    expect(screen.queryByText('Không thể tải khóa học.')).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Đang tải bài học...' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Chưa có bài học' })).not.toBeInTheDocument()
   })
 
   it('shows empty state when selected course has no non-placement lessons', async () => {

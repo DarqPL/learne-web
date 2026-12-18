@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, AlertDescription } from '@/components/shadcn/ui/alert'
 import { Button } from '@/components/shadcn/ui/button'
 import { Skeleton } from '@/components/shadcn/ui/skeleton'
 import { getApiErrorMessage } from '../../../lib/api/client'
@@ -68,9 +67,9 @@ export function LessonAttemptSummaryCard({ courseId, lessonId, revisionId }: Les
             {loading ? (
               <Skeleton className="h-5 w-48" />
             ) : error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+              <p role="status" className="text-sm text-muted-foreground">
+                {error}
+              </p>
             ) : summary ? (
               <p className="text-sm font-medium text-gray-700">
                 {summary.totalElements} học viên · {summary.totalAttempts} lượt làm

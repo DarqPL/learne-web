@@ -79,7 +79,10 @@ describe('LessonAttemptSummaryCard', () => {
     mockedGetAttempts.mockRejectedValue(new Error('boom'))
     renderCard()
 
-    expect(await screen.findByText('Không thể tải tóm tắt bài làm.')).toBeInTheDocument()
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent('Không thể tải tóm tắt bài làm.')
+    expect(status).toHaveClass('text-sm', 'text-muted-foreground')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'Xem bài làm học viên' })
     expect(link).toBeInTheDocument()
     fireEvent.click(link)

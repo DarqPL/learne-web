@@ -58,7 +58,7 @@ export function TeacherAttemptsPage() {
 
   const [courseDetail, setCourseDetail] = useState<TeacherCourse | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState<string | null>(null)
+  const [detailError, setDetailError] = useState<{ courseId: number; message: string } | null>(null)
   const [detailReloadToken, setDetailReloadToken] = useState(0)
 
   const queryCourseId = parsePositiveInt(searchParams.get('courseId'))
@@ -139,7 +139,10 @@ export function TeacherAttemptsPage() {
         }
       } catch (err) {
         if (!cancelled) {
-          setDetailError(getApiErrorMessage(err, 'Không thể tải khóa học.'))
+          setDetailError({
+            courseId: effectiveCourseId,
+            message: getApiErrorMessage(err, 'Không thể tải khóa học.'),
+          })
           setDetailLoading(false)
         }
       }
@@ -152,12 +155,21 @@ export function TeacherAttemptsPage() {
 
   const currentCourse =
     courseDetail !== null && courseDetail.id === effectiveCourseId ? courseDetail : null
+  const currentDetailError =
+    detailError !== null && detailError.courseId === effectiveCourseId ? detailError.message : null
   const lessons = currentCourse ? getNonPlacementLessons(currentCourse) : []
   const selectedLessonId = currentCourse
     ? (lessons.find((lesson) => lesson.id === queryLessonId)?.id ?? lessons[0]?.id ?? null)
     : null
+  const selectedLesson =
+    selectedLessonId === null ? null : (lessons.find((lesson) => lesson.id === selectedLessonId) ?? null)
   const revisionId =
     currentCourse && isRevisionBackedCourse(currentCourse) ? currentCourse.latestRevisionId : null
+  const lessonSelectPlaceholder = currentDetailError
+    ? 'Không tải được bài học'
+    : detailLoading || currentCourse === null
+      ? 'Đang tải bài học...'
+      : 'Chưa có bài học'
 
   useEffect(() => {
     if (effectiveCourseId === null || currentCourse === null) return
@@ -199,6 +211,9 @@ export function TeacherAttemptsPage() {
     const nextCourseId = parsePositiveInt(event.target.value)
     if (nextCourseId === null) return
 
+    setCourseDetail(null)
+    setDetailError(null)
+    setDetailLoading(true)
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev)
@@ -311,7 +326,7 @@ export function TeacherAttemptsPage() {
                     onChange={handleLessonChange}
                   >
                     {selectedLessonId === null ? (
-                      <option value="">{detailLoading ? 'Đang tải bài học...' : 'Chưa có bài học'}</option>
+                      <option value="">{lessonSelectPlaceholder}</option>
                     ) : null}
                     {lessons.map((lesson) => (
                       <option key={lesson.id} value={lesson.id}>
@@ -324,17 +339,21 @@ export function TeacherAttemptsPage() {
             </CardContent>
           </Card>
 
-          {detailError ? (
+          {currentDetailError ? (
             <Alert variant="destructive">
               <AlertTitle>Không thể tải khóa học</AlertTitle>
               <AlertDescription className="text-destructive">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span>{detailError}</span>
+                  <span>{currentDetailError}</span>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setDetailReloadToken((token) => token + 1)}
+                    onClick={() => {
+                      setDetailError(null)
+                      setDetailLoading(true)
+                      setDetailReloadToken((token) => token + 1)
+                    }}
                   >
                     Thử lại
                   </Button>
@@ -356,6 +375,8 @@ export function TeacherAttemptsPage() {
               courseId={currentCourse.id}
               lessonId={selectedLessonId}
               revisionId={revisionId}
+              courseName={currentCourse.name}
+              lessonTitle={selectedLesson?.title ?? null}
             />
           )}
         </>
