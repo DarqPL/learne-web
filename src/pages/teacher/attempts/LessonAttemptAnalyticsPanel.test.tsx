@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getTeacherLessonAttempts, getTeacherQuizAttemptDetail } from '../../../lib/api/teacherAnalyticsApi'
 import type {
@@ -142,7 +142,7 @@ afterEach(() => {
 })
 
 describe('LessonAttemptAnalyticsPanel', () => {
-  it('renders totals, student groups, attempt details, and null duration dash', async () => {
+  it('renders totals, compact student groups, attempt rows, and hides filters by default', async () => {
     renderSection()
 
     expect(await screen.findByText('2 học viên · 2 lượt làm')).toBeInTheDocument()
@@ -153,16 +153,38 @@ describe('LessonAttemptAnalyticsPanel', () => {
     expect(screen.getAllByText('Số lần làm')).toHaveLength(2)
     expect(screen.getAllByText('Điểm cao nhất')).toHaveLength(2)
     expect(screen.getAllByText('Kết quả mới nhất')).toHaveLength(2)
-    expect(screen.getByRole('option', { name: 'Tất cả kết quả' })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Tìm theo tên hoặc email học viên')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tìm kiếm' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Xem chi tiết' })).toHaveLength(2)
     expect(screen.getByText('Lần 1')).toBeInTheDocument()
     expect(screen.getByText('Lần 2')).toBeInTheDocument()
     expect(screen.getByText('15:30 18/12/2026')).toBeInTheDocument()
     expect(screen.getByText('02:15')).toBeInTheDocument()
     expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('+20 XP')).toBeInTheDocument()
     expect(screen.getAllByText('Đạt').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Chưa đạt').length).toBeGreaterThan(0)
     expect(screen.getByText(/theo bộ lọc hiện tại/)).toBeInTheDocument()
+    expect(screen.queryByText('Chọn đáp án đúng')).not.toBeInTheDocument()
     expect(mockedGetAttempts).toHaveBeenCalledWith(3, 9, { page: 0, size: 10 })
+    expect(mockedGetDetail).not.toHaveBeenCalled()
+
+    const filterButton = screen.getByRole('button', { name: 'Bộ lọc' })
+    expect(filterButton).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Từ ngày')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Đến ngày')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Kết quả')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hôm nay' })).not.toBeInTheDocument()
+
+    fireEvent.click(filterButton)
+    expect(filterButton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('Từ ngày')).toBeInTheDocument()
+    expect(screen.getByLabelText('Đến ngày')).toBeInTheDocument()
+    expect(screen.getByLabelText('Kết quả')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Tất cả kết quả' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hôm nay' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tháng này' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xóa lọc' })).toBeInTheDocument()
   })
 
   it('shows each student latest score alongside the latest result badge', async () => {
@@ -190,6 +212,54 @@ describe('LessonAttemptAnalyticsPanel', () => {
     expect(screen.getAllByText('Chưa đạt').length).toBeGreaterThan(0)
   })
 
+  it('shows an active filter indicator and clears filters', async () => {
+    mockedGetAttempts.mockImplementation(
+      async (_courseId, _lessonId, params) =>
+        ({
+          data: { ...basePage, page: params?.page ?? 0, totalPages: 2 },
+        }) as never,
+    )
+
+    renderSection()
+    await screen.findByText('2 học viên · 2 lượt làm')
+    expect(screen.getByRole('button', { name: /^Bộ lọc$/ })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText('Tìm theo tên hoặc email học viên'), {
+      target: { value: ' an ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Tìm kiếm' }))
+    await waitFor(() =>
+      expect(mockedGetAttempts).toHaveBeenLastCalledWith(3, 9, {
+        page: 0,
+        size: 10,
+        q: 'an',
+      }),
+    )
+    expect(screen.getByRole('button', { name: /Bộ lọc/ })).toHaveAccessibleName(/Bộ lọc\s*1/)
+
+    fireEvent.click(screen.getByRole('button', { name: /Bộ lọc/ }))
+    fireEvent.change(screen.getByLabelText('Kết quả'), { target: { value: 'FAILED' } })
+    await waitFor(() =>
+      expect(mockedGetAttempts).toHaveBeenLastCalledWith(3, 9, {
+        page: 0,
+        size: 10,
+        q: 'an',
+        result: 'FAILED',
+      }),
+    )
+    expect(screen.getByRole('button', { name: /Bộ lọc/ })).toHaveAccessibleName(/Bộ lọc\s*2/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa lọc' }))
+    await waitFor(() =>
+      expect(mockedGetAttempts).toHaveBeenLastCalledWith(3, 9, { page: 0, size: 10 }),
+    )
+    expect(screen.getByPlaceholderText('Tìm theo tên hoặc email học viên')).toHaveValue('')
+    expect(screen.getByLabelText('Từ ngày')).toHaveValue('')
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue('')
+    expect(screen.getByLabelText('Kết quả')).toHaveValue('ALL')
+    expect(screen.getByRole('button', { name: /^Bộ lọc$/ })).toBeInTheDocument()
+  })
+
   it('calls the API with search, HCM dates, result filter, validates range, resets page, and clears filters', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-18T08:30:00Z'))
@@ -203,6 +273,8 @@ describe('LessonAttemptAnalyticsPanel', () => {
     renderSection()
     await screen.findByText('2 học viên · 2 lượt làm')
     expect(mockedGetAttempts).toHaveBeenLastCalledWith(3, 9, { page: 0, size: 10 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
     await waitFor(() =>
@@ -278,6 +350,7 @@ describe('LessonAttemptAnalyticsPanel', () => {
     mockedGetAttempts.mockReturnValue(new Promise(() => {}))
 
     renderSection()
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
     fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-20' } })
     fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-12-18' } })
 
@@ -287,38 +360,51 @@ describe('LessonAttemptAnalyticsPanel', () => {
     expect(screen.queryByText('Không thể tải dữ liệu làm bài kiểm tra.')).not.toBeInTheDocument()
   })
 
-  it('fetches attempt detail lazily on button press and caches collapse/expand', async () => {
+  it('fetches attempt detail lazily into a sheet and caches it across close and reopen', async () => {
     renderSection()
     await screen.findByText('Nguyễn Văn A')
 
     expect(mockedGetDetail).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Xem câu trả lời' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem chi tiết' })[0])
     await waitFor(() => expect(mockedGetDetail).toHaveBeenCalledWith(101))
     expect(mockedGetDetail).toHaveBeenCalledTimes(1)
 
-    expect(await screen.findByText('Chọn đáp án đúng')).toBeInTheDocument()
-    expect(screen.getByText('Trắc nghiệm một đáp án')).toBeInTheDocument()
-    expect(screen.getByText('Option A')).toBeInTheDocument()
-    expect(screen.getByText('Chưa đúng')).toBeInTheDocument()
-    expect(screen.getByText('Option B')).toBeInTheDocument()
-    expect(screen.getByText('Đáp án B đúng vì...')).toBeInTheDocument()
-    expect(screen.getByText('Hãy xem lại thì hiện tại đơn.')).toBeInTheDocument()
-    expect(screen.getByText('Viết từ xin chào')).toBeInTheDocument()
-    expect(screen.getAllByText('hello').length).toBeGreaterThan(0)
-    expect(screen.getByText('Đúng')).toBeInTheDocument()
-    expect(screen.getByText('Tốt lắm')).toBeInTheDocument()
-    expect(screen.getByText('100%')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: /Lần 1/ })).toBeInTheDocument()
+    expect(within(dialog).getByText(/Nguyễn Văn A/)).toBeInTheDocument()
+    expect(within(dialog).getByText('15:30 18/12/2026')).toBeInTheDocument()
+    expect(within(dialog).getByText('02:15')).toBeInTheDocument()
+    expect(within(dialog).getByText('50%')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('Chưa đạt').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('+5 XP')).toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Xem câu trả lời' })[0])
-    expect(screen.queryByText('Chọn đáp án đúng')).not.toBeInTheDocument()
+    expect(await within(dialog).findByText('Chọn đáp án đúng')).toBeInTheDocument()
+    expect(within(dialog).getByText('Trắc nghiệm một đáp án')).toBeInTheDocument()
+    expect(within(dialog).getByText('Option A')).toBeInTheDocument()
+    expect(within(dialog).getByText('Chưa đúng')).toBeInTheDocument()
+    expect(within(dialog).getByText('Option B')).toBeInTheDocument()
+    expect(within(dialog).getByText('Đáp án B đúng vì...')).toBeInTheDocument()
+    expect(within(dialog).getByText('Hãy xem lại thì hiện tại đơn.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Viết từ xin chào')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('hello').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('Đúng')).toBeInTheDocument()
+    expect(within(dialog).getByText('Tốt lắm')).toBeInTheDocument()
+    expect(within(dialog).getByText('100%')).toBeInTheDocument()
+    expect(screen.getByText('Trần Thị B')).toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Xem câu trả lời' })[0])
-    expect(await screen.findByText('Chọn đáp án đúng')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('Nguyễn Văn A')).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem chi tiết' })[0])
+    const reopenedDialog = await screen.findByRole('dialog')
+    expect(await within(reopenedDialog).findByText('Chọn đáp án đúng')).toBeInTheDocument()
     expect(mockedGetDetail).toHaveBeenCalledTimes(1)
   })
 
-  it('shows an inline detail error and retries successfully', async () => {
+  it('shows a detail error in the sheet and retries successfully', async () => {
     mockedGetDetail
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce(detailResponse(attemptDetail))
@@ -326,14 +412,20 @@ describe('LessonAttemptAnalyticsPanel', () => {
     renderSection()
     await screen.findByText('Nguyễn Văn A')
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Xem câu trả lời' })[0])
-    expect(await screen.findByText('Không thể tải câu trả lời.')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem chi tiết' })[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Không thể tải câu trả lời.')).toBeInTheDocument()
     expect(screen.getByText('Nguyễn Văn A')).toBeInTheDocument()
+    expect(screen.getByText('Trần Thị B')).toBeInTheDocument()
     expect(mockedGetDetail).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
-    expect(await screen.findByText('Chọn đáp án đúng')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thử lại' }))
+    expect(await within(dialog).findByText('Chọn đáp án đúng')).toBeInTheDocument()
     expect(mockedGetDetail).toHaveBeenCalledTimes(2)
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('Nguyễn Văn A')).toBeInTheDocument()
   })
 
   it('requests the next page and updates pagination controls', async () => {
@@ -386,6 +478,7 @@ describe('LessonAttemptAnalyticsPanel', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('0 học viên · 0 lượt làm')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Tìm theo tên hoặc email học viên')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bộ lọc' })).toBeInTheDocument()
   })
 
   it('renders the no-filter-match state when filters produce no results', async () => {
@@ -406,6 +499,7 @@ describe('LessonAttemptAnalyticsPanel', () => {
       await screen.findByText('Chưa có học viên nào làm bài kiểm tra này.'),
     ).toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
     fireEvent.change(screen.getByLabelText('Kết quả'), { target: { value: 'FAILED' } })
     await waitFor(() =>
       expect(mockedGetAttempts).toHaveBeenLastCalledWith(3, 9, {
