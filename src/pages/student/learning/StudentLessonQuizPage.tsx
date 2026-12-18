@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../lib/api/client'
-import { getStudentLessonQuiz, submitStudentLessonQuiz } from '../../../lib/api/studentLearningApi'
+import { startStudentLessonQuiz, submitStudentLessonQuiz } from '../../../lib/api/studentLearningApi'
 import type { StudentQuiz, StudentQuizQuestion } from '../../../lib/api/types'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
@@ -45,6 +45,7 @@ export function StudentLessonQuizPage() {
   const mountedRef = useRef(false)
   const currentParamsRef = useRef({ enrollmentId, lessonId })
   const [quiz, setQuiz] = useState<StudentQuiz | null>(null)
+  const [attemptSessionId, setAttemptSessionId] = useState<number | null>(null)
   const [answers, setAnswers] = useState<QuizAnswerState>({})
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -72,15 +73,17 @@ export function StudentLessonQuizPage() {
 
     void (async () => {
       setQuiz(null)
+      setAttemptSessionId(null)
       setAnswers({})
       setCurrentQuestionIndex(0)
       setError(null)
       setSubmitting(false)
       try {
-        const response = await getStudentLessonQuiz(enrollmentId, lessonId)
+        const response = await startStudentLessonQuiz(enrollmentId, lessonId)
         if (cancelled) return
-        setQuiz(response.data)
-        setAnswers(getInitialAnswers(response.data.questions))
+        setQuiz(response.data.quiz)
+        setAttemptSessionId(response.data.attemptSession.id)
+        setAnswers(getInitialAnswers(response.data.quiz.questions))
       } catch (err) {
         if (!cancelled) setError(getApiErrorMessage(err, 'Không thể tải bài kiểm tra.'))
       }
@@ -108,6 +111,11 @@ export function StudentLessonQuizPage() {
   async function handleSubmit() {
     if (quiz === null || enrollmentId === null || lessonId === null || submitting) return
 
+    if (attemptSessionId === null) {
+      setError('Không tìm thấy phiên làm bài. Vui lòng tải lại trang.')
+      return
+    }
+
     const gradableQuestionCount = quiz.questions.filter((question) => !isPronunciationQuestion(question)).length
     if (gradableQuestionCount === 0) {
       setError('Quiz này chưa có câu hỏi tính điểm.')
@@ -129,6 +137,7 @@ export function StudentLessonQuizPage() {
     try {
       const response = await submitStudentLessonQuiz(currentEnrollmentId, currentLessonId, {
         answers: buildSubmitAnswers(quiz.questions, answers),
+        attemptSessionId,
       })
       if (!mountedRef.current) return
       const currentParams = currentParamsRef.current
