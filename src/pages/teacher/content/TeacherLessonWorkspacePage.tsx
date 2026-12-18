@@ -29,7 +29,7 @@ import { useCourseSubmission } from './useCourseSubmission'
 import { CourseSubmissionStatus } from './CourseSubmissionStatus'
 import { getLessonInitialValue, getQuestionInitialValue } from './teacherContentMappers'
 import { LessonAudioEditor } from './audio/LessonAudioEditor'
-import { LessonAttemptAnalyticsSection } from './LessonAttemptAnalyticsSection'
+import { LessonAttemptAnalyticsPanel } from '../attempts/LessonAttemptAnalyticsPanel'
 
 const cardClassName = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'
 
@@ -328,7 +328,7 @@ export function TeacherLessonWorkspacePage() {
           </header>
 
           {!lesson.placementTest ? (
-            <LessonAttemptAnalyticsSection
+            <LessonAttemptAnalyticsPanel
               key={`${currentCourse.id}:${lesson.id}:${analyticsRevisionId ?? 'live'}`}
               courseId={currentCourse.id}
               lessonId={lesson.id}

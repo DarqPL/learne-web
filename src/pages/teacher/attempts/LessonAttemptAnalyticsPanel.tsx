@@ -13,19 +13,19 @@ import type {
   TeacherQuizAnswerDetail,
   TeacherQuizAttemptDetail,
 } from '../../../lib/api/types'
-import { questionTypeLabels } from './contentLabels'
+import { questionTypeLabels } from '../content/contentLabels'
 import {
   formatDurationSeconds,
   formatVietnamDateTime,
   getVietnamMonthRangeIso,
   getVietnamTodayIso,
-} from './lessonAttemptAnalyticsUtils'
+} from '../content/lessonAttemptAnalyticsUtils'
 
 const PAGE_SIZE = 10
 const LIST_ERROR_FALLBACK = 'Không thể tải dữ liệu làm bài kiểm tra.'
 const DETAIL_ERROR_FALLBACK = 'Không thể tải câu trả lời.'
 
-interface LessonAttemptAnalyticsSectionProps {
+interface LessonAttemptAnalyticsPanelProps {
   courseId: number
   lessonId: number
   revisionId?: number | null
@@ -57,7 +57,7 @@ function getCorrectAnswerText(answer: TeacherQuizAnswerDetail): string {
   return 'Không có đáp án hiển thị'
 }
 
-export function LessonAttemptAnalyticsSection({ courseId, lessonId, revisionId }: LessonAttemptAnalyticsSectionProps) {
+export function LessonAttemptAnalyticsPanel({ courseId, lessonId, revisionId }: LessonAttemptAnalyticsPanelProps) {
   const [page, setPage] = useState(0)
   const [searchInput, setSearchInput] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')

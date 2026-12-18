@@ -6,7 +6,7 @@ import type {
   TeacherQuizAttemptDetail,
   TeacherStudentAttemptSummary,
 } from '../../../lib/api/types'
-import { LessonAttemptAnalyticsSection } from './LessonAttemptAnalyticsSection'
+import { LessonAttemptAnalyticsPanel } from './LessonAttemptAnalyticsPanel'
 
 vi.mock('../../../lib/api/teacherAnalyticsApi', () => ({
   getTeacherLessonAttempts: vi.fn(),
@@ -127,7 +127,7 @@ const attemptDetail: TeacherQuizAttemptDetail = {
 }
 
 function renderSection(props: { revisionId?: number | null } = {}) {
-  return render(<LessonAttemptAnalyticsSection courseId={3} lessonId={9} {...props} />)
+  return render(<LessonAttemptAnalyticsPanel courseId={3} lessonId={9} {...props} />)
 }
 
 beforeEach(() => {
@@ -141,7 +141,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('LessonAttemptAnalyticsSection', () => {
+describe('LessonAttemptAnalyticsPanel', () => {
   it('renders totals, student groups, attempt details, and null duration dash', async () => {
     renderSection()
 

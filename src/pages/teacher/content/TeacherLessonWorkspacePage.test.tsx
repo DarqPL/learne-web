@@ -21,8 +21,8 @@ vi.mock('../../../lib/api/teacherLessonAudioApi', () => ({
   deleteLessonAudio: vi.fn(),
 }))
 
-vi.mock('./LessonAttemptAnalyticsSection', () => ({
-  LessonAttemptAnalyticsSection: ({
+vi.mock('../attempts/LessonAttemptAnalyticsPanel', () => ({
+  LessonAttemptAnalyticsPanel: ({
     courseId,
     lessonId,
     revisionId,

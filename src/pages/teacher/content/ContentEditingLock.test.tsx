@@ -19,8 +19,8 @@ vi.mock('../../../lib/api/teacherContentApi', () => ({
   importTeacherCourse: vi.fn(), exportTeacherCourse: vi.fn(), downloadCourseTemplate: vi.fn(),
 }))
 
-vi.mock('./LessonAttemptAnalyticsSection', () => ({
-  LessonAttemptAnalyticsSection: () => null,
+vi.mock('../attempts/LessonAttemptAnalyticsPanel', () => ({
+  LessonAttemptAnalyticsPanel: () => null,
 }))
 
 const question = { id: 30, type: 'MULTIPLE_CHOICE' as const, questionText: 'Choose an answer', explanation: 'Explanation', correctAnswer: null, knowledgePoint: null, difficulty: null, xpReward: 10, orderIndex: 7, status: 'DRAFT' as const, options: [{ id: 31, optionText: 'Yes', correct: true, orderIndex: 4 }, { id: 32, optionText: 'No', correct: false, orderIndex: 9 }] }
